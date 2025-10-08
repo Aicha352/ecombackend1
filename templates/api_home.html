@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ title }}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gradient-to-br from-gray-50 to-gray-100 min-h-screen">
+    <div class="container mx-auto px-4 py-8">
+        <div class="max-w-6xl mx-auto">
+            <!-- Header -->
+            <div class="text-center mb-12">
+                <h1 class="text-5xl font-bold text-gray-900 mb-4">🛒 {{ title }}</h1>
+                <p class="text-xl text-gray-600 mb-4">{{ description }}</p>
+                <div class="inline-flex items-center bg-green-100 text-green-800 px-4 py-2 rounded-full text-sm font-semibold">
+                    <span class="w-2 h-2 bg-green-500 rounded-full mr-2 animate-pulse"></span>
+                    API en ligne
+                </div>
+            </div>
+
+            <!-- Quick Links -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-12">
+                <a href="/api/docs/" target="_blank" class="block bg-gradient-to-br from-blue-600 to-blue-700 text-white rounded-lg p-8 text-center hover:from-blue-700 hover:to-blue-800 transition-all shadow-lg hover:shadow-xl transform hover:-translate-y-1">
+                    <div class="text-5xl mb-4">📚</div>
+                    <h3 class="text-2xl font-bold mb-2">Swagger UI</h3>
+                    <p class="text-sm opacity-90 mb-4">Documentation interactive</p>
+                    <span class="bg-white text-blue-700 px-4 py-2 rounded-full text-sm font-semibold inline-block">
+                        Tester l'API →
+                    </span>
+                </a>
+                
+                <a href="/api/redoc/" target="_blank" class="block bg-gradient-to-br from-green-600 to-green-700 text-white rounded-lg p-8 text-center hover:from-green-700 hover:to-green-800 transition-all shadow-lg hover:shadow-xl transform hover:-translate-y-1">
+                    <div class="text-5xl mb-4">📖</div>
+                    <h3 class="text-2xl font-bold mb-2">ReDoc</h3>
+                    <p class="text-sm opacity-90 mb-4">Documentation détaillée</p>
+                    <span class="bg-white text-green-700 px-4 py-2 rounded-full text-sm font-semibold inline-block">
+                        Voir la doc →
+                    </span>
+                </a>
+                
+                <a href="/admin/" target="_blank" class="block bg-gradient-to-br from-purple-600 to-purple-700 text-white rounded-lg p-8 text-center hover:from-purple-700 hover:to-purple-800 transition-all shadow-lg hover:shadow-xl transform hover:-translate-y-1">
+                    <div class="text-5xl mb-4">⚙️</div>
+                    <h3 class="text-2xl font-bold mb-2">Django Admin</h3>
+                    <p class="text-sm opacity-90 mb-4">Interface d'administration</p>
+                    <span class="bg-white text-purple-700 px-4 py-2 rounded-full text-sm font-semibold inline-block">
+                        Gérer →
+                    </span>
+                </a>
+            </div>
+
+            <!-- API Endpoints -->
+            <div class="bg-white rounded-xl shadow-lg p-8 mb-8">
+                <h2 class="text-3xl font-bold text-gray-900 mb-8 text-center">🔗 Routes API Disponibles</h2>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <!-- Authentification -->
+                    <div class="border-l-4 border-blue-500 pl-4">
+                        <h3 class="text-xl font-bold text-gray-900 mb-4 flex items-center">
+                            <span class="text-2xl mr-2">🔐</span> Authentification
+                        </h3>
+                        <ul class="space-y-3 text-sm">
+                            <li class="flex items-start">
+                                <span class="bg-blue-100 text-blue-800 px-2 py-1 rounded text-xs font-bold mr-2">POST</span>
+                                <code class="text-gray-700">/api/auth/login/</code>
+                                <span class="text-gray-500 ml-2">- Connexion</span>
+                            </li>
+                            <li class="flex items-start">
+                                <span class="bg-blue-100 text-blue-800 px-2 py-1 rounded text-xs font-bold mr-2">POST</span>
+                                <code class="text-gray-700">/api/auth/register/</code>
+                                <span class="text-gray-500 ml-2">- Inscription</span>
+                            </li>
+                            <li class="flex items-start">
+                                <span class="bg-blue-100 text-blue-800 px-2 py-1 rounded text-xs font-bold mr-2">POST</span>
+                                <code class="text-gray-700">/api/auth/refresh/</code>
+                                <span class="text-gray-500 ml-2">- Refresh token</span>
+                            </li>
+                            <li class="flex items-start">
+                                <span class="bg-blue-100 text-blue-800 px-2 py-1 rounded text-xs font-bold mr-2">POST</span>
+                                <code class="text-gray-700">/api/auth/verify/</code>
+                                <span class="text-gray-500 ml-2">- Vérifier token</span>
+                            </li>
+                            <li class="flex items-start">
+                                <span class="bg-blue-100 text-blue-800 px-2 py-1 rounded text-xs font-bold mr-2">POST</span>
+                                <code class="text-gray-700">/api/auth/logout/</code>
+                                <span class="text-gray-500 ml-2">- Déconnexion</span>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <!-- Produits -->
+                    <div class="border-l-4 border-green-500 pl-4">
+                        <h3 class="text-xl font-bold text-gray-900 mb-4 flex items-center">
+                            <span class="text-2xl mr-2">📦</span> Produits
+                        </h3>
+                        <ul class="space-y-3 text-sm">
+                            <li class="flex items-start">
+                                <span class="bg-green-100 text-green-800 px-2 py-1 rounded text-xs font-bold mr-2">GET</span>
+                                <code class="text-gray-700">/api/products/</code>
+                                <span class="text-gray-500 ml-2">- Liste</span>
+                            </li>
+                            <li class="flex items-start">
+                                <span class="bg-blue-100 text-blue-800 px-2 py-1 rounded text-xs font-bold mr-2">POST</span>
+                                <code class="text-gray-700">/api/products/</code>
+                                <span class="text-gray-500 ml-2">- Créer</span>
+                            </li>
+                            <li class="flex items-start">
+                                <span class="bg-green-100 text-green-800 px-2 py-1 rounded text-xs font-bold mr-2">GET</span>
+                                <code class="text-gray-700">/api/products/{id}/</code>
+                                <span class="text-gray-500 ml-2">- Détails</span>
+                            </li>
+                            <li class="flex items-start">
+                                <span class="bg-yellow-100 text-yellow-800 px-2 py-1 rounded text-xs font-bold mr-2">PUT</span>
+                                <code class="text-gray-700">/api/products/{id}/</code>
+                                <span class="text-gray-500 ml-2">- Modifier</span>
+                            </li>
+                            <li class="flex items-start">
+                                <span class="bg-orange-100 text-orange-800 px-2 py-1 rounded text-xs font-bold mr-2">PATCH</span>
+                                <code class="text-gray-700">/api/products/{id}/</code>
+                                <span class="text-gray-500 ml-2">- Modifier partiel</span>
+                            </li>
+                            <li class="flex items-start">
+                                <span class="bg-red-100 text-red-800 px-2 py-1 rounded text-xs font-bold mr-2">DELETE</span>
+                                <code class="text-gray-700">/api/products/{id}/</code>
+                                <span class="text-gray-500 ml-2">- Supprimer</span>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <!-- Catégories -->
+                    <div class="border-l-4 border-purple-500 pl-4">
+                        <h3 class="text-xl font-bold text-gray-900 mb-4 flex items-center">
+                            <span class="text-2xl mr-2">🏷️</span> Catégories
+                        </h3>
+                        <ul class="space-y-3 text-sm">
+                            <li class="flex items-start">
+                                <span class="bg-green-100 text-green-800 px-2 py-1 rounded text-xs font-bold mr-2">GET</span>
+                                <code class="text-gray-700">/api/categories/</code>
+                                <span class="text-gray-500 ml-2">- Liste</span>
+                            </li>
+                            <li class="flex items-start">
+                                <span class="bg-blue-100 text-blue-800 px-2 py-1 rounded text-xs font-bold mr-2">POST</span>
+                                <code class="text-gray-700">/api/categories/</code>
+                                <span class="text-gray-500 ml-2">- Créer</span>
+                            </li>
+                            <li class="flex items-start">
+                                <span class="bg-green-100 text-green-800 px-2 py-1 rounded text-xs font-bold mr-2">GET</span>
+                                <code class="text-gray-700">/api/categories/{id}/</code>
+                                <span class="text-gray-500 ml-2">- Détails</span>
+                            </li>
+                            <li class="flex items-start">
+                                <span class="bg-yellow-100 text-yellow-800 px-2 py-1 rounded text-xs font-bold mr-2">PUT</span>
+                                <code class="text-gray-700">/api/categories/{id}/</code>
+                                <span class="text-gray-500 ml-2">- Modifier</span>
+                            </li>
+                            <li class="flex items-start">
+                                <span class="bg-orange-100 text-orange-800 px-2 py-1 rounded text-xs font-bold mr-2">PATCH</span>
+                                <code class="text-gray-700">/api/categories/{id}/</code>
+                                <span class="text-gray-500 ml-2">- Modifier partiel</span>
+                            </li>
+                            <li class="flex items-start">
+                                <span class="bg-red-100 text-red-800 px-2 py-1 rounded text-xs font-bold mr-2">DELETE</span>
+                                <code class="text-gray-700">/api/categories/{id}/</code>
+                                <span class="text-gray-500 ml-2">- Supprimer</span>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <!-- Panier -->
+                    <div class="border-l-4 border-yellow-500 pl-4">
+                        <h3 class="text-xl font-bold text-gray-900 mb-4 flex items-center">
+                            <span class="text-2xl mr-2">🛒</span> Panier
+                        </h3>
+                        <ul class="space-y-3 text-sm">
+                            <li class="flex items-start">
+                                <span class="bg-green-100 text-green-800 px-2 py-1 rounded text-xs font-bold mr-2">GET</span>
+                                <code class="text-gray-700">/api/cart/</code>
+                                <span class="text-gray-500 ml-2">- Voir panier</span>
+                            </li>
+                            <li class="flex items-start">
+                                <span class="bg-blue-100 text-blue-800 px-2 py-1 rounded text-xs font-bold mr-2">POST</span>
+                                <code class="text-gray-700">/api/cart/</code>
+                                <span class="text-gray-500 ml-2">- Ajouter article</span>
+                            </li>
+                            <li class="flex items-start">
+                                <span class="bg-green-100 text-green-800 px-2 py-1 rounded text-xs font-bold mr-2">GET</span>
+                                <code class="text-gray-700">/api/cart/{id}/</code>
+                                <span class="text-gray-500 ml-2">- Détails article</span>
+                            </li>
+                            <li class="flex items-start">
+                                <span class="bg-yellow-100 text-yellow-800 px-2 py-1 rounded text-xs font-bold mr-2">PUT</span>
+                                <code class="text-gray-700">/api/cart/{id}/</code>
+                                <span class="text-gray-500 ml-2">- Modifier quantité</span>
+                            </li>
+                            <li class="flex items-start">
+                                <span class="bg-orange-100 text-orange-800 px-2 py-1 rounded text-xs font-bold mr-2">PATCH</span>
+                                <code class="text-gray-700">/api/cart/{id}/</code>
+                                <span class="text-gray-500 ml-2">- Modifier partiel</span>
+                            </li>
+                            <li class="flex items-start">
+                                <span class="bg-red-100 text-red-800 px-2 py-1 rounded text-xs font-bold mr-2">DELETE</span>
+                                <code class="text-gray-700">/api/cart/{id}/</code>
+                                <span class="text-gray-500 ml-2">- Retirer article</span>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <!-- Commandes -->
+                    <div class="border-l-4 border-orange-500 pl-4">
+                        <h3 class="text-xl font-bold text-gray-900 mb-4 flex items-center">
+                            <span class="text-2xl mr-2">📋</span> Commandes
+                        </h3>
+                        <ul class="space-y-3 text-sm">
+                            <li class="flex items-start">
+                                <span class="bg-green-100 text-green-800 px-2 py-1 rounded text-xs font-bold mr-2">GET</span>
+                                <code class="text-gray-700">/api/orders/</code>
+                                <span class="text-gray-500 ml-2">- Liste</span>
+                            </li>
+                            <li class="flex items-start">
+                                <span class="bg-blue-100 text-blue-800 px-2 py-1 rounded text-xs font-bold mr-2">POST</span>
+                                <code class="text-gray-700">/api/orders/</code>
+                                <span class="text-gray-500 ml-2">- Créer</span>
+                            </li>
+                            <li class="flex items-start">
+                                <span class="bg-green-100 text-green-800 px-2 py-1 rounded text-xs font-bold mr-2">GET</span>
+                                <code class="text-gray-700">/api/orders/{id}/</code>
+                                <span class="text-gray-500 ml-2">- Détails</span>
+                            </li>
+                            <li class="flex items-start">
+                                <span class="bg-yellow-100 text-yellow-800 px-2 py-1 rounded text-xs font-bold mr-2">PUT</span>
+                                <code class="text-gray-700">/api/orders/{id}/</code>
+                                <span class="text-gray-500 ml-2">- Modifier</span>
+                            </li>
+                            <li class="flex items-start">
+                                <span class="bg-orange-100 text-orange-800 px-2 py-1 rounded text-xs font-bold mr-2">PATCH</span>
+                                <code class="text-gray-700">/api/orders/{id}/</code>
+                                <span class="text-gray-500 ml-2">- Modifier partiel</span>
+                            </li>
+                            <li class="flex items-start">
+                                <span class="bg-red-100 text-red-800 px-2 py-1 rounded text-xs font-bold mr-2">DELETE</span>
+                                <code class="text-gray-700">/api/orders/{id}/</code>
+                                <span class="text-gray-500 ml-2">- Supprimer</span>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <!-- Paiements -->
+                    <div class="border-l-4 border-pink-500 pl-4">
+                        <h3 class="text-xl font-bold text-gray-900 mb-4 flex items-center">
+                            <span class="text-2xl mr-2">💳</span> Paiements & Transactions
+                        </h3>
+                        <ul class="space-y-3 text-sm">
+                            <li class="flex items-start">
+                                <span class="bg-green-100 text-green-800 px-2 py-1 rounded text-xs font-bold mr-2">GET</span>
+                                <code class="text-gray-700">/api/payments/</code>
+                                <span class="text-gray-500 ml-2">- Liste paiements</span>
+                            </li>
+                            <li class="flex items-start">
+                                <span class="bg-blue-100 text-blue-800 px-2 py-1 rounded text-xs font-bold mr-2">POST</span>
+                                <code class="text-gray-700">/api/payments/</code>
+                                <span class="text-gray-500 ml-2">- Créer paiement</span>
+                            </li>
+                            <li class="flex items-start">
+                                <span class="bg-green-100 text-green-800 px-2 py-1 rounded text-xs font-bold mr-2">GET</span>
+                                <code class="text-gray-700">/api/payments/{id}/</code>
+                                <span class="text-gray-500 ml-2">- Détails paiement</span>
+                            </li>
+                            <li class="flex items-start">
+                                <span class="bg-blue-100 text-blue-800 px-2 py-1 rounded text-xs font-bold mr-2">POST</span>
+                                <code class="text-gray-700">/api/transaction/create/</code>
+                                <span class="text-gray-500 ml-2">- Créer transaction</span>
+                            </li>
+                            <li class="flex items-start">
+                                <span class="bg-blue-100 text-blue-800 px-2 py-1 rounded text-xs font-bold mr-2">POST</span>
+                                <code class="text-gray-700">/api/transaction/callback/</code>
+                                <span class="text-gray-500 ml-2">- Callback paiement</span>
+                            </li>
+                            <li class="flex items-start">
+                                <span class="bg-green-100 text-green-800 px-2 py-1 rounded text-xs font-bold mr-2">GET</span>
+                                <code class="text-gray-700">/api/transaction/list/</code>
+                                <span class="text-gray-500 ml-2">- Liste transactions</span>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Test API Section -->
+            <div class="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-xl shadow-lg p-8 mb-8 border-2 border-blue-200">
+                <h2 class="text-2xl font-bold text-gray-900 mb-4 text-center">🧪 Tester l'API directement</h2>
+                <p class="text-gray-700 text-center mb-6">
+                    Utilisez l'interface de gestion pour tester toutes les routes API directement depuis votre navigateur
+                </p>
+                <div class="text-center">
+                    <a href="/management/" target="_blank" class="inline-flex items-center bg-blue-600 hover:bg-blue-700 text-white font-bold py-4 px-8 rounded-lg transition-colors shadow-lg hover:shadow-xl transform hover:-translate-y-1">
+                        <span class="text-2xl mr-3">🚀</span>
+                        <span>Accéder à l'interface de test</span>
+                    </a>
+                </div>
+                <div class="mt-6 text-center">
+                    <p class="text-sm text-gray-600">
+                        URL complète : <code class="bg-white px-3 py-1 rounded border border-blue-200">http://192.168.11.192:8000/management/</code>
+                    </p>
+                </div>
+            </div>
+
+            <!-- API Info -->
+            <div class="bg-white rounded-xl shadow-lg p-8">
+                <h3 class="text-2xl font-bold text-gray-900 mb-6 text-center">ℹ️ Informations API</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="bg-gray-50 rounded-lg p-4">
+                        <h4 class="font-semibold text-gray-900 mb-3">Configuration</h4>
+                        <div class="space-y-2 text-sm">
+                            <div><strong>Version:</strong> 1.0.0</div>
+                            <div><strong>Format:</strong> JSON</div>
+                            <div><strong>Authentification:</strong> JWT (Bearer Token)</div>
+                            <div><strong>Serveur:</strong> Django REST Framework</div>
+                        </div>
+                    </div>
+                    <div class="bg-gray-50 rounded-lg p-4">
+                        <h4 class="font-semibold text-gray-900 mb-3">URLs Importantes</h4>
+                        <div class="space-y-2 text-sm">
+                            <div><strong>Base URL:</strong> <code class="bg-white px-2 py-1 rounded border">http://192.168.11.192:8000/api/</code></div>
+                            <div><strong>Documentation:</strong> <code class="bg-white px-2 py-1 rounded border">/api/docs/</code></div>
+                            <div><strong>Schema OpenAPI:</strong> <code class="bg-white px-2 py-1 rounded border">/api/schema/</code></div>
+                            <div><strong>Admin:</strong> <code class="bg-white px-2 py-1 rounded border">/admin/</code></div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="mt-6 bg-blue-50 border-l-4 border-blue-500 p-4 rounded">
+                    <h4 class="font-semibold text-blue-900 mb-2">💡 Comment utiliser l'API ?</h4>
+                    <ol class="list-decimal list-inside text-sm text-blue-800 space-y-1">
+                        <li>Créez un compte via <code>/api/auth/register/</code></li>
+                        <li>Connectez-vous via <code>/api/auth/login/</code> pour obtenir un token JWT</li>
+                        <li>Utilisez le token dans l'en-tête : <code>Authorization: Bearer {token}</code></li>
+                        <li>Accédez aux ressources protégées avec votre token</li>
+                    </ol>
+                </div>
+            </div>
+
+            <!-- Footer -->
+            <div class="text-center mt-12 text-gray-600 text-sm">
+                <p>API E-Commerce - Développé avec Django REST Framework</p>
+                <p class="mt-2">Pour plus d'informations, consultez la <a href="/api/docs/" class="text-blue-600 hover:underline">documentation interactive</a></p>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
