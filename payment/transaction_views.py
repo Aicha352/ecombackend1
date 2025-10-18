@@ -417,8 +417,8 @@ class CheckoutCartView(APIView):
                         "callback_url": callback_url
                     },
                     "custom_data": {
-                        "order_id": str(transaction_uuid),
-                        "transaction_id": str(transaction_uuid)
+                        "order_id": '',
+                        "transaction_id": ''
                     }
                 }
             }

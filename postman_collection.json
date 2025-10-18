@@ -1,0 +1,569 @@
+{
+	"info": {
+		"_postman_id": "ligdicash-payment-api",
+		"name": "LigdiCash Payment API - Complet",
+		"description": "Collection complète pour tester tous les paiements (avec/sans commande, avec/sans redirection)",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "Auth",
+			"item": [
+				{
+					"name": "Login",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"if (pm.response.code === 200) {",
+									"    var jsonData = pm.response.json();",
+									"    pm.environment.set(\"access_token\", jsonData.access);",
+									"    pm.environment.set(\"refresh_token\", jsonData.refresh);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"email\": \"admin@gmail.com\",\n    \"password\": \"admin123\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/auth/jwt/create/",
+							"host": ["{{base_url}}"],
+							"path": ["api", "auth", "jwt", "create", ""]
+						},
+						"description": "Se connecter et récupérer les tokens JWT"
+					}
+				},
+				{
+					"name": "Register",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"email\": \"user@example.com\",\n    \"password\": \"password123\",\n    \"first_name\": \"Prénom\",\n    \"last_name\": \"Nom\",\n    \"phone_number\": \"22670123456\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/users/register/",
+							"host": ["{{base_url}}"],
+							"path": ["api", "users", "register", ""]
+						},
+						"description": "Créer un nouveau compte utilisateur"
+					}
+				}
+			]
+		},
+		{
+			"name": "Paiements SANS Commande",
+			"item": [
+				{
+					"name": "1. Demander OTP (Sans commande)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"amount\": 5000,\n    \"payment_method\": \"orange_bf_sans_redir\",\n    \"phone_number\": \"22670123456\",\n    \"description\": \"Recharge de mon compte\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/payment/create/",
+							"host": ["{{base_url}}"],
+							"path": ["api", "payment", "payment", "create", ""]
+						},
+						"description": "Demander l'envoi automatique d'un code OTP au numéro de téléphone. Un SMS sera envoyé automatiquement."
+					}
+				},
+				{
+					"name": "2. Valider OTP (Sans commande)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"amount\": 5000,\n    \"payment_method\": \"orange_bf_sans_redir\",\n    \"phone_number\": \"22670123456\",\n    \"otp\": \"123456\",\n    \"description\": \"Recharge de mon compte\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/payment/verify/",
+							"host": ["{{base_url}}"],
+							"path": ["api", "payment", "payment", "verify", ""]
+						},
+						"description": "Valider le paiement avec le code OTP reçu par SMS. IMPORTANT: Utilisez le MÊME numéro de téléphone que pour la demande d'OTP."
+					}
+				},
+				{
+					"name": "3. Paiement Avec Redirection (Sans commande)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"amount\": 10000,\n    \"payment_method\": \"orange_bf_avec_redir\",\n    \"description\": \"Achat de crédit\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/payment/create/",
+							"host": ["{{base_url}}"],
+							"path": ["api", "payment", "payment", "create", ""]
+						},
+						"description": "Créer un paiement avec redirection sans commande"
+					}
+				},
+				{
+					"name": "4. Plusieurs Paiements Partiels",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"amount\": 2500,\n    \"payment_method\": \"moov_bf_sans_redir\",\n    \"phone_number\": \"22660123456\",\n    \"description\": \"Paiement partiel 1/4\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/payment/create/",
+							"host": ["{{base_url}}"],
+							"path": ["api", "payment", "payment", "create", ""]
+						},
+						"description": "Vous pouvez maintenant effectuer plusieurs paiements sans contrainte"
+					}
+				}
+			],
+			"description": "Tests de paiement sans créer de commande préalable"
+		},
+		{
+			"name": "Paiements AVEC Commande",
+			"item": [
+				{
+					"name": "1. Demander OTP (Avec commande)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"order_id\": 1,\n    \"payment_method\": \"orange_bf_sans_redir\",\n    \"phone_number\": \"22670123456\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/payment/create/",
+							"host": ["{{base_url}}"],
+							"path": ["api", "payment", "payment", "create", ""]
+						},
+						"description": "Demander un code OTP pour payer une commande existante"
+					}
+				},
+				{
+					"name": "2. Valider OTP (Avec commande)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"order_id\": 1,\n    \"amount\": 5000,\n    \"payment_method\": \"orange_bf_sans_redir\",\n    \"phone_number\": \"22670123456\",\n    \"otp\": \"123456\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/payment/verify/",
+							"host": ["{{base_url}}"],
+							"path": ["api", "payment", "payment", "verify", ""]
+						},
+						"description": "Valider avec le code OTP pour compléter le paiement de la commande"
+					}
+				},
+				{
+					"name": "3. Paiement Avec Redirection (Avec commande)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"order_id\": 1,\n    \"payment_method\": \"orange_bf_avec_redir\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/payment/create/",
+							"host": ["{{base_url}}"],
+							"path": ["api", "payment", "payment", "create", ""]
+						},
+						"description": "Créer un paiement avec redirection pour une commande existante"
+					}
+				}
+			],
+			"description": "Tests de paiement pour des commandes existantes"
+		},
+		{
+			"name": "Paiements depuis le Panier",
+			"item": [
+				{
+					"name": "1. Demander OTP (Depuis panier)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"cart_items\": [\n        {\n            \"product_id\": 1,\n            \"product_name\": \"Sony WH-1000XM5\",\n            \"product_description\": \"Casque audio sans fil\",\n            \"product_brand\": \"Sony\",\n            \"product_category\": \"Électronique\",\n            \"product_category_id\": 1,\n            \"quantity\": 1,\n            \"unit_price\": 10000,\n            \"total_price\": 10000\n        }\n    ],\n    \"payment_method\": \"orange_bf_sans_redir\",\n    \"phone_number\": \"22670123456\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/payment/create-from-cart/",
+							"host": ["{{base_url}}"],
+							"path": ["api", "payment", "payment", "create-from-cart", ""]
+						},
+						"description": "Créer une commande depuis le panier et demander un code OTP"
+					}
+				},
+				{
+					"name": "2. Valider OTP (Depuis panier)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"cart_items\": [\n        {\n            \"product_id\": 1,\n            \"product_name\": \"Sony WH-1000XM5\",\n            \"product_description\": \"Casque audio sans fil\",\n            \"product_brand\": \"Sony\",\n            \"product_category\": \"Électronique\",\n            \"product_category_id\": 1,\n            \"quantity\": 1,\n            \"unit_price\": 10000,\n            \"total_price\": 10000\n        }\n    ],\n    \"payment_method\": \"orange_bf_sans_redir\",\n    \"phone_number\": \"22670123456\",\n    \"otp\": \"123456\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/payment/create-from-cart/",
+							"host": ["{{base_url}}"],
+							"path": ["api", "payment", "payment", "create-from-cart", ""]
+						},
+						"description": "Valider le code OTP et effectuer le paiement depuis le panier"
+					}
+				},
+				{
+					"name": "3. Avec Redirection (Depuis panier)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"cart_items\": [\n        {\n            \"product_id\": 1,\n            \"product_name\": \"Sony WH-1000XM5\",\n            \"product_description\": \"Casque audio sans fil\",\n            \"product_brand\": \"Sony\",\n            \"product_category\": \"Électronique\",\n            \"product_category_id\": 1,\n            \"quantity\": 1,\n            \"unit_price\": 10000,\n            \"total_price\": 10000\n        }\n    ],\n    \"payment_method\": \"orange_bf_avec_redir\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/payment/create-from-cart/",
+							"host": ["{{base_url}}"],
+							"path": ["api", "payment", "payment", "create-from-cart", ""]
+						},
+						"description": "Créer une commande depuis le panier avec redirection vers LigdiCash"
+					}
+				}
+			],
+			"description": "Créer une commande à partir du panier et effectuer le paiement"
+		},
+		{
+			"name": "Vérification et Statut",
+			"item": [
+				{
+					"name": "1. Vérifier Statut Paiement",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"payment_id\": 1\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/payment/status/",
+							"host": ["{{base_url}}"],
+							"path": ["api", "payment", "payment", "status", ""]
+						},
+						"description": "Vérifie le statut d'un paiement (surtout pour paiements avec redirection)"
+					}
+				},
+				{
+					"name": "2. Liste des Paiements",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/payment/payments/",
+							"host": ["{{base_url}}"],
+							"path": ["api", "payment", "payments", ""]
+						},
+						"description": "Récupère la liste de tous les paiements de l'utilisateur"
+					}
+				}
+			],
+			"description": "Vérifier le statut des paiements et consulter l'historique"
+		},
+		{
+			"name": "Transactions",
+			"item": [
+				{
+					"name": "1. Créer Transaction",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"amount\": 10000,\n    \"description\": \"Achat de produits\",\n    \"phone_number\": \"22670123456\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/payment/transaction/create/",
+							"host": ["{{base_url}}"],
+							"path": ["api", "payment", "transaction", "create", ""]
+						},
+						"description": "Créer une nouvelle transaction"
+					}
+				},
+				{
+					"name": "2. Liste des Transactions",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/payment/transaction/list/",
+							"host": ["{{base_url}}"],
+							"path": ["api", "payment", "transaction", "list", ""]
+						},
+						"description": "Récupère la liste de toutes les transactions de l'utilisateur"
+					}
+				},
+				{
+					"name": "3. Vérifier Transaction",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/payment/transaction/verify/YOUR_TRANSACTION_ID/",
+							"host": ["{{base_url}}"],
+							"path": ["api", "payment", "transaction", "verify", "YOUR_TRANSACTION_ID", ""]
+						},
+						"description": "Vérifie le statut d'une transaction spécifique"
+					}
+				}
+			],
+			"description": "Gestion des transactions"
+		},
+		{
+			"name": "Commandes",
+			"item": [
+				{
+					"name": "1. Créer Commande",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"items\": [\n        {\n            \"product_id\": 1,\n            \"quantity\": 2\n        },\n        {\n            \"product_id\": 2,\n            \"quantity\": 1\n        }\n    ],\n    \"shipping_address\": \"123 Rue de la Paix, Ouagadougou\",\n    \"phone_number\": \"22670123456\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/orders/",
+							"host": ["{{base_url}}"],
+							"path": ["api", "orders", ""]
+						},
+						"description": "Créer une nouvelle commande"
+					}
+				},
+				{
+					"name": "2. Liste des Commandes",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Authorization",
+								"value": "Bearer {{access_token}}"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/api/orders/",
+							"host": ["{{base_url}}"],
+							"path": ["api", "orders", ""]
+						},
+						"description": "Récupère toutes les commandes de l'utilisateur"
+					}
+				}
+			],
+			"description": "Gestion des commandes"
+		},
+		{
+			"name": "Produits",
+			"item": [
+				{
+					"name": "1. Liste des Produits",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/products/",
+							"host": ["{{base_url}}"],
+							"path": ["api", "products", ""]
+						},
+						"description": "Récupère la liste de tous les produits disponibles"
+					}
+				},
+				{
+					"name": "2. Détails d'un Produit",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{base_url}}/api/products/1/",
+							"host": ["{{base_url}}"],
+							"path": ["api", "products", "1", ""]
+						},
+						"description": "Récupère les détails d'un produit spécifique"
+					}
+				}
+			],
+			"description": "Consultation des produits"
+		}
+	],
+	"variable": [
+		{
+			"key": "base_url",
+			"value": "http://0.0.0.0:8000",
+			"type": "string"
+		},
+		{
+			"key": "access_token",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "refresh_token",
+			"value": "",
+			"type": "string"
+		}
+	]
+}

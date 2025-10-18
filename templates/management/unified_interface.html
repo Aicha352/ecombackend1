@@ -517,7 +517,7 @@
                         <div class="border-t pt-4">
                             <div class="flex justify-between items-center mb-6">
                                 <span class="text-2xl font-bold">Total:</span>
-                                <span class="text-3xl font-bold text-blue-600" x-text="cartTotal.toFixed(2) + '€'"></span>
+                                <span class="text-3xl font-bold text-blue-600" x-text="cartTotal.toFixed(2) + 'FCFA'"></span>
                             </div>
                             <div class="flex space-x-4">
                                 <button @click="currentView = 'shop'" class="flex-1 bg-gray-300 hover:bg-gray-400 text-gray-800 py-3 px-6 rounded-lg font-semibold">
@@ -995,6 +995,171 @@
         </div>
     </div>
     
+    <!-- Modal Choix du type de paiement -->
+    <div x-show="showPaymentTypeModal" x-cloak class="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
+        <div class="relative top-20 mx-auto p-5 border w-11/12 md:w-1/2 lg:w-1/3 shadow-lg rounded-md bg-white">
+            <div class="mt-3">
+                <h3 class="text-2xl font-bold text-gray-900 mb-6">💳 Choisissez votre mode de paiement</h3>
+                
+                <div class="space-y-4">
+                    <!-- Option 1: Avec redirection -->
+                    <button @click="confirmPaymentType('with_redirect')" 
+                            class="w-full p-6 border-2 border-gray-300 rounded-lg hover:border-blue-500 hover:bg-blue-50 transition-all text-left">
+                        <div class="flex items-start">
+                            <div class="text-4xl mr-4">🔄</div>
+                            <div>
+                                <h4 class="font-bold text-lg text-gray-800">Avec redirection</h4>
+                                <p class="text-sm text-gray-600 mt-1">
+                                    Vous serez redirigé vers la page de paiement LigdiCash pour choisir votre opérateur
+                                </p>
+                            </div>
+                        </div>
+                    </button>
+                    
+                    <!-- Option 2: Sans redirection -->
+                    <button @click="confirmPaymentType('without_redirect')" 
+                            class="w-full p-6 border-2 border-gray-300 rounded-lg hover:border-green-500 hover:bg-green-50 transition-all text-left">
+                        <div class="flex items-start">
+                            <div class="text-4xl mr-4">⚡</div>
+                            <div>
+                                <h4 class="font-bold text-lg text-gray-800">Sans redirection</h4>
+                                <p class="text-sm text-gray-600 mt-1">
+                                    Paiement direct avec code OTP (recommandé pour le Burkina Faso)
+                                </p>
+                            </div>
+                        </div>
+                    </button>
+                </div>
+                
+                <div class="flex justify-end mt-6">
+                    <button @click="showPaymentTypeModal = false" 
+                            class="px-6 py-2 bg-gray-300 text-gray-700 rounded-md hover:bg-gray-400">
+                        Annuler
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Modal Sélection de l'opérateur -->
+    <div x-show="showOperatorSelection" x-cloak class="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
+        <div class="relative top-20 mx-auto p-5 border w-11/12 md:w-2/3 lg:w-1/2 shadow-lg rounded-md bg-white max-h-[80vh] overflow-y-auto">
+            <div class="mt-3">
+                <h3 class="text-2xl font-bold text-gray-900 mb-6">📱 Choisissez votre opérateur</h3>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <template x-for="operator in operators" :key="operator.code">
+                        <button @click="selectOperator(operator)" 
+                                class="p-4 border-2 border-gray-300 rounded-lg hover:border-blue-500 hover:bg-blue-50 transition-all text-left">
+                            <div class="flex items-center">
+                                <div class="text-4xl mr-3" x-text="operator.logo"></div>
+                                <div>
+                                    <h4 class="font-bold text-lg text-gray-800" x-text="operator.name"></h4>
+                                    <p class="text-sm text-gray-600" x-text="operator.country"></p>
+                                </div>
+                            </div>
+                        </button>
+                    </template>
+                </div>
+                
+                <div class="flex justify-end mt-6">
+                    <button @click="showOperatorSelection = false" 
+                            class="px-6 py-2 bg-gray-300 text-gray-700 rounded-md hover:bg-gray-400">
+                        Annuler
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Modal Saisie du numéro de téléphone -->
+    <div x-show="showPhoneInput" x-cloak class="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
+        <div class="relative top-20 mx-auto p-5 border w-11/12 md:w-1/2 lg:w-1/3 shadow-lg rounded-md bg-white">
+            <div class="mt-3">
+                <h3 class="text-2xl font-bold text-gray-900 mb-6">📱 Entrez votre numéro de téléphone</h3>
+                
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Opérateur sélectionné
+                    </label>
+                    <div class="p-3 bg-gray-50 rounded-lg">
+                        <span class="text-2xl" x-text="selectedOperator?.logo"></span>
+                        <span class="ml-2 font-semibold" x-text="selectedOperator?.name"></span>
+                    </div>
+                </div>
+                
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Numéro de téléphone
+                    </label>
+                    <input type="tel" 
+                           x-model="phoneNumber"
+                           placeholder="Ex: 22670123456"
+                           class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                    <p class="text-xs text-gray-500 mt-1">
+                        Entrez votre numéro avec l'indicatif du pays (ex: 226 pour le Burkina Faso)
+                    </p>
+                </div>
+                
+                <div class="flex justify-end space-x-3">
+                    <button @click="showPhoneInput = false; showOperatorSelection = true" 
+                            class="px-6 py-2 bg-gray-300 text-gray-700 rounded-md hover:bg-gray-400">
+                        Retour
+                    </button>
+                    <button @click="requestOTP()" :disabled="loading"
+                            class="px-6 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:opacity-50">
+                        <span x-show="!loading">Demander le code OTP</span>
+                        <span x-show="loading">Envoi en cours...</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Modal Saisie du code OTP -->
+    <div x-show="showOTPInput" x-cloak class="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
+        <div class="relative top-20 mx-auto p-5 border w-11/12 md:w-1/2 lg:w-1/3 shadow-lg rounded-md bg-white">
+            <div class="mt-3">
+                <h3 class="text-2xl font-bold text-gray-900 mb-6">🔐 Entrez votre code OTP</h3>
+                
+                <div class="mb-4">
+                    <div class="p-3 bg-blue-50 border border-blue-200 rounded-lg">
+                        <p class="text-sm text-blue-800">
+                            <strong>Code OTP envoyé !</strong><br>
+                            Un code OTP a été envoyé au <span class="font-semibold" x-text="phoneNumber"></span>
+                        </p>
+                    </div>
+                </div>
+                
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Code OTP (6 chiffres)
+                    </label>
+                    <input type="text" 
+                           x-model="otpCode"
+                           maxlength="6"
+                           placeholder="000000"
+                           class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-center text-2xl tracking-widest">
+                    <p class="text-xs text-gray-500 mt-1">
+                        Entrez le code reçu par SMS
+                    </p>
+                </div>
+                
+                <div class="flex justify-end space-x-3">
+                    <button @click="showOTPInput = false; showPhoneInput = true" 
+                            class="px-6 py-2 bg-gray-300 text-gray-700 rounded-md hover:bg-gray-400">
+                        Retour
+                    </button>
+                    <button @click="validateOTP()" :disabled="loading"
+                            class="px-6 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 disabled:opacity-50">
+                        <span x-show="!loading">Valider le paiement</span>
+                        <span x-show="loading">Validation en cours...</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
     <script>
         function unifiedApp() {
             return {
@@ -1010,12 +1175,43 @@
                 products: [],
                 categories: [],
                 cart: [],
+                operators: [
+                    { code: 'orange_bf_sans_redir', name: 'Orange Money', country: '🇧🇫 Burkina Faso', logo: '🟠', color: 'orange' },
+                    { code: 'moov_bf_sans_redir', name: 'Moov Money', country: '🇧🇫 Burkina Faso', logo: '🔵', color: 'blue' },
+                    { code: 'telecel_bf_sans_redir', name: 'Telecel Money', country: '🇧🇫 Burkina Faso', logo: '🟢', color: 'green' },
+                    { code: 'orange_ci_sans_redir', name: 'Orange Money', country: '🇨🇮 Côte d\'Ivoire', logo: '🟠', color: 'orange' },
+                    { code: 'mtn_ci_sans_redir', name: 'MTN Mobile Money', country: '🇨🇮 Côte d\'Ivoire', logo: '🟡', color: 'yellow' },
+                    { code: 'moov_ci_sans_redir', name: 'Moov Money', country: '🇨🇮 Côte d\'Ivoire', logo: '🔵', color: 'blue' },
+                    { code: 'orange_ml_sans_redir', name: 'Orange Money', country: '🇲🇱 Mali', logo: '🟠', color: 'orange' },
+                    { code: 'malitel_sans_redir', name: 'Malitel Money', country: '🇲🇱 Mali', logo: '🟣', color: 'purple' },
+                    { code: 'orange_ne_sans_redir', name: 'Orange Money', country: '🇳🇪 Niger', logo: '🟠', color: 'orange' },
+                    { code: 'moov_ne_sans_redir', name: 'Moov Money', country: '🇳🇪 Niger', logo: '🔵', color: 'blue' },
+                    { code: 'moov_tg_sans_redir', name: 'Moov Money', country: '🇹🇬 Togo', logo: '🔵', color: 'blue' },
+                    { code: 'togocel_sans_redir', name: 'Togocel Money', country: '🇹🇬 Togo', logo: '🟢', color: 'green' },
+                    { code: 'moov_bj_sans_redir', name: 'Moov Money', country: '🇧🇯 Bénin', logo: '🔵', color: 'blue' },
+                    { code: 'mtn_bj_sans_redir', name: 'MTN Mobile Money', country: '🇧🇯 Bénin', logo: '🟡', color: 'yellow' },
+                    { code: 'orange_cd_sans_redir', name: 'Orange Money', country: '🇨🇩 RDC', logo: '🟠', color: 'orange' },
+                    { code: 'mtn_cd_sans_redir', name: 'MTN Mobile Money', country: '🇨🇩 RDC', logo: '🟡', color: 'yellow' },
+                    { code: 'airtel_cd_sans_redir', name: 'Airtel Money', country: '🇨🇩 RDC', logo: '🔴', color: 'red' },
+                    { code: 'orange_sn_sans_redir', name: 'Orange Money', country: '🇸🇳 Sénégal', logo: '🟠', color: 'orange' },
+                    { code: 'free_sn_sans_redir', name: 'Free Money', country: '🇸🇳 Sénégal', logo: '🟣', color: 'purple' },
+                    { code: 'tigo_sn_sans_redir', name: 'Tigo Cash', country: '🇸🇳 Sénégal', logo: '🟡', color: 'yellow' },
+                ],
                 showCreateProduct: false,
                 showCreateCategory: false,
                 showEditProduct: false,
                 showEditCategory: false,
                 showProductDetail: false,
                 showProfileModal: false,
+                showPaymentTypeModal: false,
+                showOperatorSelection: false,
+                showPhoneInput: false,
+                showOTPInput: false,
+                selectedOperator: null,
+                phoneNumber: '',
+                otpCode: '',
+                pendingOrderId: null,
+                pendingPaymentId: null,
                 selectedProduct: null,
                 productSearch: '',
                 selectedCategory: '',
@@ -1475,19 +1671,102 @@
                     }
                 },
                 
-                async proceedToPayment() {
+                proceedToPayment() {
                     if (this.cart.length === 0) {
                         this.showToast('Votre panier est vide', 'warning');
                         return;
                     }
                     
-                    // Le numéro de téléphone sera demandé sur la page de paiement LigdiCash
+                    // Afficher la modale de choix du type de paiement
+                    this.showPaymentTypeModal = true;
+                },
+                
+                async confirmPaymentType(paymentType) {
+                    this.showPaymentTypeModal = false;
+                    
+                    if (paymentType === 'with_redirect') {
+                        // Redirection vers LigdiCash
+                        this.loading = true;
+                        
+                        try {
+                            const accessToken = this.getCookie('access_token');
+                            
+                            // Préparer les données du panier
+                            const cart_items = this.cart.map(item => ({
+                                product_id: item.product.id,
+                                product_name: item.product.name,
+                                product_description: item.product.description || `${item.product.name} - ${item.product.brand || 'Produit de qualité'}`,
+                                product_brand: item.product.brand || '',
+                                product_category: this.getCategoryName(item.product.category),
+                                product_category_id: item.product.category,
+                                quantity: item.quantity,
+                                unit_price: item.product.price,
+                                total_price: item.product.price * item.quantity
+                            }));
+                            
+                            this.showToast('Création de la commande et du paiement...', 'info');
+                            
+                            // Appeler l'API pour créer la commande et le paiement
+                            const response = await fetch('/api/payment/create-from-cart/', {
+                                method: 'POST',
+                                headers: {
+                                    'Authorization': `Bearer ${accessToken}`,
+                                    'Content-Type': 'application/json',
+                                    'X-CSRFToken': this.getCookie('csrftoken')
+                                },
+                                body: JSON.stringify({
+                                    cart_items: cart_items,
+                                    payment_method: 'orange_bf_avec_redir' // Vous pouvez laisser l'utilisateur choisir plus tard
+                                })
+                            });
+                            
+                            const data = await response.json();
+                            
+                            if (response.ok && data.success) {
+                                this.showToast('Redirection vers la page de paiement...', 'success');
+                                
+                                // Sauvegarder les IDs pour le suivi
+                                localStorage.setItem('pending_order_id', data.order_id);
+                                localStorage.setItem('pending_payment_id', data.payment_id);
+                                localStorage.setItem('pending_transaction_id', data.transaction_id);
+                                
+                                // Rediriger vers la page de paiement
+                                setTimeout(() => {
+                                    window.location.href = data.payment_url;
+                                }, 1000);
+                            } else {
+                                this.showToast(data.detail || 'Erreur lors de la création de la transaction', 'error');
+                            }
+                        } catch (error) {
+                            console.error('Erreur lors du paiement:', error);
+                            this.showToast('Erreur lors du paiement. Veuillez réessayer.', 'error');
+                        }
+                        
+                        this.loading = false;
+                    } else {
+                        // Sans redirection - Afficher la sélection des opérateurs
+                        this.showOperatorSelection = true;
+                    }
+                },
+                
+                selectOperator(operator) {
+                    this.selectedOperator = operator;
+                    this.showOperatorSelection = false;
+                    this.showPhoneInput = true;
+                },
+                
+                async requestOTP() {
+                    if (!this.phoneNumber || this.phoneNumber.length < 9) {
+                        this.showToast('Veuillez entrer un numéro de téléphone valide', 'error');
+                        return;
+                    }
+                    
                     this.loading = true;
                     
                     try {
                         const accessToken = this.getCookie('access_token');
                         
-                        // Préparer les données du panier pour l'API
+                        // Préparer les données du panier
                         const cart_items = this.cart.map(item => ({
                             product_id: item.product.id,
                             product_name: item.product.name,
@@ -1500,18 +1779,10 @@
                             total_price: item.product.price * item.quantity
                         }));
                         
-                        // Informations client
-                        const customer_info = {
-                            firstname: this.user.first_name || this.user.email.split('@')[0],
-                            lastname: this.user.last_name || '',
-                            email: this.user.email,
-                            phone: this.user.phone_number || this.user.email
-                        };
+                        this.showToast('Création de la commande et demande d\'OTP...', 'info');
                         
-                        this.showToast('Création de la transaction en cours...', 'info');
-                        
-                        // Appeler l'API de checkout
-                        const response = await fetch('/api/checkout/cart/', {
+                        // Appeler l'API pour créer la commande et demander l'OTP
+                        const response = await fetch('/api/payment/create-from-cart/', {
                             method: 'POST',
                             headers: {
                                 'Authorization': `Bearer ${accessToken}`,
@@ -1520,31 +1791,90 @@
                             },
                             body: JSON.stringify({
                                 cart_items: cart_items,
-                                customer_info: customer_info
+                                payment_method: this.selectedOperator.code,
+                                phone_number: this.phoneNumber
                             })
                         });
                         
                         const data = await response.json();
                         
                         if (response.ok && data.success) {
-                            this.showToast('Redirection vers la page de paiement...', 'success');
-                            
-                            // NE PAS vider le panier maintenant - on attend la confirmation du paiement
-                            // Le panier sera vidé seulement quand le paiement sera confirmé
-                            
-                            // Sauvegarder l'ID de la transaction pour référence
-                            localStorage.setItem('pending_transaction_id', data.transaction_id);
-                            
-                            // Rediriger vers la page de paiement LigdiCash
-                            setTimeout(() => {
-                                window.location.href = data.payment_url;
-                            }, 1000);
+                            this.showToast('✅ Commande créée! Code OTP envoyé. Vérifiez votre téléphone.', 'success');
+                            this.pendingOrderId = data.order_id;
+                            this.pendingPaymentId = data.payment_id;
+                            this.showPhoneInput = false;
+                            this.showOTPInput = true;
                         } else {
-                            this.showToast(data.message || 'Erreur lors de la création de la transaction', 'error');
+                            this.showToast(data.detail || 'Erreur lors de la demande d\'OTP', 'error');
                         }
                     } catch (error) {
-                        console.error('Erreur lors du paiement:', error);
-                        this.showToast('Erreur lors du paiement. Veuillez réessayer.', 'error');
+                        console.error('Erreur lors de la demande d\'OTP:', error);
+                        this.showToast('Erreur lors de la demande d\'OTP. Veuillez réessayer.', 'error');
+                    }
+                    
+                    this.loading = false;
+                },
+                
+                async validateOTP() {
+                    if (!this.otpCode || this.otpCode.length !== 6) {
+                        this.showToast('Veuillez entrer un code OTP valide (6 chiffres)', 'error');
+                        return;
+                    }
+                    
+                    this.loading = true;
+                    
+                    try {
+                        const accessToken = this.getCookie('access_token');
+                        
+                        // Préparer les données du panier
+                        const cart_items = this.cart.map(item => ({
+                            product_id: item.product.id,
+                            product_name: item.product.name,
+                            product_description: item.product.description || `${item.product.name} - ${item.product.brand || 'Produit de qualité'}`,
+                            product_brand: item.product.brand || '',
+                            product_category: this.getCategoryName(item.product.category),
+                            product_category_id: item.product.category,
+                            quantity: item.quantity,
+                            unit_price: item.product.price,
+                            total_price: item.product.price * item.quantity
+                        }));
+                        
+                        // Appeler l'API pour valider l'OTP
+                        const response = await fetch('/api/payment/create-from-cart/', {
+                            method: 'POST',
+                            headers: {
+                                'Authorization': `Bearer ${accessToken}`,
+                                'Content-Type': 'application/json',
+                                'X-CSRFToken': this.getCookie('csrftoken')
+                            },
+                            body: JSON.stringify({
+                                cart_items: cart_items,
+                                payment_method: this.selectedOperator.code,
+                                phone_number: this.phoneNumber,
+                                otp: this.otpCode
+                            })
+                        });
+                        
+                        const data = await response.json();
+                        
+                        if (response.ok && data.success) {
+                            this.showToast('✅ Paiement effectué avec succès!', 'success');
+                            this.showOTPInput = false;
+                            
+                            // Vider le panier
+                            this.cart = [];
+                            this.saveCart();
+                            
+                            // Retourner au magasin après 2 secondes
+                            setTimeout(() => {
+                                this.currentView = 'shop';
+                            }, 2000);
+                        } else {
+                            this.showToast(data.detail || 'Code OTP invalide', 'error');
+                        }
+                    } catch (error) {
+                        console.error('Erreur lors de la validation:', error);
+                        this.showToast('Erreur lors de la validation. Veuillez réessayer.', 'error');
                     }
                     
                     this.loading = false;

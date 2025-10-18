@@ -1,0 +1,821 @@
+{
+  "info": {
+    "name": "LigdiCash Payment API - Tests Complets",
+    "description": "Collection complète pour tester tous les endpoints de paiement de l'API E-commerce avec LigdiCash",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{access_token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8000",
+      "type": "string"
+    },
+    {
+      "key": "access_token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "payment_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "order_id",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. PAIEMENT AVEC REDIRECTION",
+      "item": [
+        {
+          "name": "1.1 Orange Money BF (Avec Redirection)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"order_id\": 1,\n  \"payment_method\": \"orange_bf_avec_redir\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/payment/payment/create/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "payment", "payment", "create", ""]
+            },
+            "description": "Crée un paiement avec redirection vers Orange Money Burkina Faso"
+          },
+          "response": []
+        },
+        {
+          "name": "1.2 Moov Money BF (Avec Redirection)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"order_id\": 1,\n  \"payment_method\": \"moov_bf_avec_redir\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/payment/payment/create/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "payment", "payment", "create", ""]
+            },
+            "description": "Crée un paiement avec redirection vers Moov Money Burkina Faso"
+          },
+          "response": []
+        },
+        {
+          "name": "1.3 MTN CI (Avec Redirection)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"order_id\": 1,\n  \"payment_method\": \"mtn_ci_avec_redir\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/payment/payment/create/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "payment", "payment", "create", ""]
+            },
+            "description": "Crée un paiement avec redirection vers MTN Mobile Money Côte d'Ivoire"
+          },
+          "response": []
+        }
+      ],
+      "description": "Tests de paiement avec redirection vers la page LigdiCash"
+    },
+    {
+      "name": "2. PAIEMENT SANS COMMANDE",
+      "item": [
+        {
+          "name": "2.1 Paiement Sans Commande - Sans Redirection (Orange BF)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 5000,\n  \"payment_method\": \"orange_bf_sans_redir\",\n  \"phone_number\": \"22670123456\",\n  \"description\": \"Recharge de mon compte\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/payment/payment/create/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "payment", "payment", "create", ""]
+            },
+            "description": "Créer un paiement de 5000 FCFA sans avoir besoin de créer une commande. Étape 1: Demander l'OTP"
+          },
+          "response": []
+        },
+        {
+          "name": "2.2 Paiement Sans Commande - Valider OTP",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 5000,\n  \"payment_method\": \"orange_bf_sans_redir\",\n  \"phone_number\": \"22670123456\",\n  \"otp\": \"123456\",\n  \"description\": \"Recharge de mon compte\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/payment/payment/verify/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "payment", "payment", "verify", ""]
+            },
+            "description": "Étape 2: Valider le paiement avec le code OTP reçu. NOUVEAU ENDPOINT!"
+          },
+          "response": []
+        },
+        {
+          "name": "2.3 Paiement Sans Commande - Avec Redirection",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 10000,\n  \"payment_method\": \"orange_bf_avec_redir\",\n  \"description\": \"Achat de crédit\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/payment/payment/create/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "payment", "payment", "create", ""]
+            },
+            "description": "Créer un paiement de 10000 FCFA avec redirection sans commande"
+          },
+          "response": []
+        },
+        {
+          "name": "2.4 Plusieurs Paiements pour la Même Chose",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 2500,\n  \"payment_method\": \"moov_bf_sans_redir\",\n  \"phone_number\": \"22660123456\",\n  \"description\": \"Paiement partiel 1/4\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/payment/payment/create/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "payment", "payment", "create", ""]
+            },
+            "description": "Vous pouvez maintenant payer plusieurs fois sans contrainte de commande unique"
+          },
+          "response": []
+        }
+      ],
+      "description": "Tests de paiement sans avoir besoin de créer une commande au préalable"
+    },
+    {
+      "name": "3. PAIEMENT AVEC COMMANDE - SANS REDIRECTION",
+      "item": [
+        {
+          "name": "3.1 Étape 1 - Demander OTP (Orange BF)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"order_id\": 1,\n  \"payment_method\": \"orange_bf_sans_redir\",\n  \"phone_number\": \"22670123456\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/payment/payment/create/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "payment", "payment", "create", ""]
+            },
+            "description": "Première étape: Demande l'envoi d'un code OTP au numéro de téléphone. L'utilisateur recevra un SMS avec le code OTP."
+          },
+          "response": []
+        },
+        {
+          "name": "3.2 Étape 2 - Valider avec OTP (Orange BF)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"order_id\": 1,\n  \"amount\": 5000,\n  \"payment_method\": \"orange_bf_sans_redir\",\n  \"phone_number\": \"22670123456\",\n  \"otp\": \"123456\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/payment/payment/verify/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "payment", "payment", "verify", ""]
+            },
+            "description": "Deuxième étape: Valide le paiement avec le code OTP reçu par SMS. Remplacez 123456 par le vrai code OTP. NOUVEAU ENDPOINT!"
+          },
+          "response": []
+        },
+        {
+          "name": "3.3 Étape 1 - Demander OTP (Moov BF)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"order_id\": 1,\n  \"payment_method\": \"moov_bf_sans_redir\",\n  \"phone_number\": \"22660123456\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/payment/payment/create/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "payment", "payment", "create", ""]
+            },
+            "description": "Demande d'OTP pour Moov Money Burkina Faso"
+          },
+          "response": []
+        },
+        {
+          "name": "3.4 Étape 2 - Valider avec OTP (Moov BF)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"order_id\": 1,\n  \"amount\": 5000,\n  \"payment_method\": \"moov_bf_sans_redir\",\n  \"phone_number\": \"22660123456\",\n  \"otp\": \"123456\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/payment/payment/verify/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "payment", "payment", "verify", ""]
+            },
+            "description": "Validation du paiement Moov Money avec le code OTP. NOUVEAU ENDPOINT!"
+          },
+          "response": []
+        },
+        {
+          "name": "3.5 MTN CI - Demander OTP",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"order_id\": 1,\n  \"payment_method\": \"mtn_ci_sans_redir\",\n  \"phone_number\": \"2250701234567\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/payment/payment/create/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "payment", "payment", "create", ""]
+            },
+            "description": "Étape 1: Demander OTP pour MTN Côte d'Ivoire"
+          },
+          "response": []
+        },
+        {
+          "name": "3.6 MTN CI - Valider OTP",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"order_id\": 1,\n  \"amount\": 5000,\n  \"payment_method\": \"mtn_ci_sans_redir\",\n  \"phone_number\": \"2250701234567\",\n  \"otp\": \"123456\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/payment/payment/verify/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "payment", "payment", "verify", ""]
+            },
+            "description": "Étape 2: Valider avec OTP pour MTN Côte d'Ivoire"
+          },
+          "response": []
+        }
+      ],
+      "description": "Tests de paiement avec commande sans redirection (avec système OTP)"
+    },
+    {
+      "name": "4. VÉRIFICATION STATUT PAIEMENT",
+      "item": [
+        {
+          "name": "4.1 Vérifier statut paiement (avec redirection)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"payment_id\": 1\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/payment/payment/status/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "payment", "payment", "status", ""]
+            },
+            "description": "Vérifie le statut d'un paiement existant en utilisant l'API LigdiCash (surtout pour les paiements avec redirection). Remplacez 1 par l'ID réel du paiement."
+          },
+          "response": []
+        }
+      ],
+      "description": "Vérification du statut des paiements existants (surtout pour paiements avec redirection)"
+    },
+    {
+      "name": "5. CALLBACK (SIMULATION)",
+      "item": [
+        {
+          "name": "5.1 Callback - Paiement Réussi",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"response_code\": \"00\",\n  \"token\": \"LIGDICASH_TOKEN_EXAMPLE_12345\",\n  \"status\": \"completed\",\n  \"amount\": 5000,\n  \"montant\": 5000,\n  \"operator_name\": \"Orange Money\",\n  \"customer\": \"22670123456\",\n  \"custom_data\": [\n    {\n      \"keyof_customdata\": \"payment_id\",\n      \"valueof_customdata\": \"1\"\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/payment/payment/callback/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "payment", "payment", "callback", ""]
+            },
+            "description": "Simule un callback de paiement réussi envoyé par LigdiCash"
+          },
+          "response": []
+        },
+        {
+          "name": "5.2 Callback - Paiement Échoué",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"response_code\": \"01\",\n  \"token\": \"LIGDICASH_TOKEN_EXAMPLE_12345\",\n  \"status\": \"failed\",\n  \"amount\": 5000,\n  \"montant\": 5000,\n  \"operator_name\": \"Orange Money\",\n  \"customer\": \"22670123456\",\n  \"custom_data\": [\n    {\n      \"keyof_customdata\": \"payment_id\",\n      \"valueof_customdata\": \"1\"\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/payment/payment/callback/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "payment", "payment", "callback", ""]
+            },
+            "description": "Simule un callback de paiement échoué envoyé par LigdiCash"
+          },
+          "response": []
+        }
+      ],
+      "description": "Simulation des callbacks LigdiCash pour tester les notifications de paiement"
+    },
+    {
+      "name": "6. TOUS LES MOYENS DE PAIEMENT",
+      "item": [
+        {
+          "name": "BURKINA FASO",
+          "item": [
+            {
+              "name": "Orange BF - Sans Redirection",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{access_token}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"order_id\": 1,\n  \"payment_method\": \"orange_bf_sans_redir\",\n  \"phone_number\": \"22670123456\"\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/api/payment/payment/create/",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "payment", "payment", "create", ""]
+                }
+              }
+            },
+            {
+              "name": "Moov BF - Sans Redirection",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{access_token}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"order_id\": 1,\n  \"payment_method\": \"moov_bf_sans_redir\",\n  \"phone_number\": \"22660123456\"\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/api/payment/payment/create/",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "payment", "payment", "create", ""]
+                }
+              }
+            },
+            {
+              "name": "Telecel BF - Sans Redirection",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{access_token}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"order_id\": 1,\n  \"payment_method\": \"telecel_bf_sans_redir\",\n  \"phone_number\": \"22650123456\"\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/api/payment/payment/create/",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "payment", "payment", "create", ""]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "CÔTE D'IVOIRE",
+          "item": [
+            {
+              "name": "Orange CI - Sans Redirection",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{access_token}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"order_id\": 1,\n  \"payment_method\": \"orange_ci_sans_redir\",\n  \"phone_number\": \"2250701234567\"\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/api/payment/payment/create/",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "payment", "payment", "create", ""]
+                }
+              }
+            },
+            {
+              "name": "MTN CI - Sans Redirection",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{access_token}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"order_id\": 1,\n  \"payment_method\": \"mtn_ci_sans_redir\",\n  \"phone_number\": \"2250501234567\"\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/api/payment/payment/create/",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "payment", "payment", "create", ""]
+                }
+              }
+            },
+            {
+              "name": "Moov CI - Sans Redirection",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{access_token}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"order_id\": 1,\n  \"payment_method\": \"moov_ci_sans_redir\",\n  \"phone_number\": \"2250101234567\"\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/api/payment/payment/create/",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "payment", "payment", "create", ""]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "name": "SÉNÉGAL",
+          "item": [
+            {
+              "name": "Orange SN - Sans Redirection",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{access_token}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"order_id\": 1,\n  \"payment_method\": \"orange_sn_sans_redir\",\n  \"phone_number\": \"221771234567\"\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/api/payment/payment/create/",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "payment", "payment", "create", ""]
+                }
+              }
+            },
+            {
+              "name": "Free SN - Sans Redirection",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Authorization",
+                    "value": "Bearer {{access_token}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"order_id\": 1,\n  \"payment_method\": \"free_sn_sans_redir\",\n  \"phone_number\": \"221761234567\"\n}"
+                },
+                "url": {
+                  "raw": "{{base_url}}/api/payment/payment/create/",
+                  "host": ["{{base_url}}"],
+                  "path": ["api", "payment", "payment", "create", ""]
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "description": "Exemples pour tous les moyens de paiement disponibles"
+    },
+    {
+      "name": "7. AUTHENTIFICATION",
+      "item": [
+        {
+          "name": "7.1 Connexion (Login)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"user@example.com\",\n  \"password\": \"votre_mot_de_passe\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/users/login/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "users", "login", ""]
+            },
+            "description": "Se connecter pour obtenir le token d'accès. Copiez le token 'access' dans la variable {{access_token}}"
+          },
+          "response": []
+        },
+        {
+          "name": "7.2 Inscription (Register)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"newuser@example.com\",\n  \"password\": \"SecurePassword123!\",\n  \"first_name\": \"Prénom\",\n  \"last_name\": \"Nom\",\n  \"phone_number\": \"22670123456\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/users/register/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "users", "register", ""]
+            },
+            "description": "Créer un nouveau compte utilisateur"
+          },
+          "response": []
+        }
+      ],
+      "description": "Endpoints d'authentification pour obtenir les tokens"
+    },
+    {
+      "name": "8. COMMANDES",
+      "item": [
+        {
+          "name": "8.1 Créer une commande",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    {\n      \"product_id\": 1,\n      \"quantity\": 2\n    },\n    {\n      \"product_id\": 2,\n      \"quantity\": 1\n    }\n  ],\n  \"shipping_address\": \"123 Rue de la Paix, Ouagadougou\",\n  \"phone_number\": \"22670123456\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/orders/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "orders", ""]
+            },
+            "description": "Créer une nouvelle commande. L'ID de la commande créée sera utilisé pour le paiement."
+          },
+          "response": []
+        },
+        {
+          "name": "8.2 Lister mes commandes",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/orders/",
+              "host": ["{{base_url}}"],
+              "path": ["api", "orders", ""]
+            },
+            "description": "Récupérer toutes les commandes de l'utilisateur connecté"
+          },
+          "response": []
+        }
+      ],
+      "description": "Gestion des commandes"
+    }
+  ]
+}
+

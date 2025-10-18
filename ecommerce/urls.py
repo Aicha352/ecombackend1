@@ -22,6 +22,7 @@ urlpatterns = [
            path('management/login/', management_views.management_login, name='management_login'),
            path('management/logout/', management_views.management_logout, name='management_logout'),
            path('management/register/', management_views.management_register, name='management_register'),
+           path('management/orders/', management_views.management_orders, name='management_orders'),
     
     # Admin Django
     path('admin/', admin.site.urls),

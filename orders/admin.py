@@ -6,7 +6,7 @@ class OrderAdmin(admin.ModelAdmin):
     list_display = ['id', 'user', 'order_date', 'status', 'total_amount', 'created_at']
     list_filter = ['status', 'order_date', 'created_at']
     search_fields = ['user__email', 'id']
-    readonly_fields = ['id', 'created_at', 'updated_at', 'total_amount']
+    readonly_fields = ['id', 'order_date', 'created_at', 'updated_at', 'total_amount']
     ordering = ['-created_at']
     
     fieldsets = (

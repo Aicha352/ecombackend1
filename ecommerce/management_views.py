@@ -4,6 +4,8 @@ from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
 from django.views.decorators.csrf import csrf_exempt
 from django.contrib.auth import get_user_model
+from orders.models import Order
+from payment.models import Payment
 import json
 
 User = get_user_model()
@@ -11,6 +13,11 @@ User = get_user_model()
 def management_home(request):
     """Page d'accueil unifiée de l'interface de gestion"""
     # Toujours afficher l'interface unifiée qui gère l'authentification côté client
+    return render(request, 'management/unified_interface.html')
+
+@login_required
+def management_orders(request):
+    """Page de gestion des commandes"""
     return render(request, 'management/unified_interface.html')
 
 @csrf_exempt

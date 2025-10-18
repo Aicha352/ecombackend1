@@ -1,8 +1,9 @@
 from rest_framework import viewsets, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import IsAuthenticated, AllowAny
 from django.db.models import Q
+from django.shortcuts import render
 from drf_spectacular.utils import extend_schema, extend_schema_view, OpenApiParameter, OpenApiExample
 from drf_spectacular.types import OpenApiTypes
 from .models import Payment
@@ -163,3 +164,8 @@ class PaymentViewSet(viewsets.ModelViewSet):
         }
         
         return Response(stats)
+
+
+def payment_test_view(request):
+    """Page de test pour les paiements"""
+    return render(request, 'payment_test.html')
