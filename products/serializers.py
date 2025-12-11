@@ -1,6 +1,5 @@
 from rest_framework import serializers
 from .models import Product
-from django.conf import settings
 
 class ProductSerializer(serializers.ModelSerializer):
     is_in_stock = serializers.ReadOnlyField()
@@ -37,7 +36,6 @@ class ProductSerializer(serializers.ModelSerializer):
         return value
 
 class ProductListSerializer(serializers.ModelSerializer):
-    """Serializer simplifié pour la liste des produits"""
     is_in_stock = serializers.ReadOnlyField()
     image_url = serializers.SerializerMethodField()
     
@@ -55,7 +53,6 @@ class ProductListSerializer(serializers.ModelSerializer):
         return None
 
 class ProductStockUpdateSerializer(serializers.ModelSerializer):
-    """Serializer pour mettre à jour le stock"""
     
     class Meta:
         model = Product
@@ -67,7 +64,6 @@ class ProductStockUpdateSerializer(serializers.ModelSerializer):
         return value
 
 class ProductImageSerializer(serializers.ModelSerializer):
-    """Serializer pour l'upload d'images de produits"""
     
     class Meta:
         model = Product

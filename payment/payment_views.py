@@ -119,9 +119,9 @@ class CreatePaymentView(APIView):
             
             # URLs de callback
             base_url = request.build_absolute_uri('/')[:-1]
-            callback_url = f"{base_url}/api/payment/callback/"
-            return_url = f"{base_url}/management/?payment=success"
-            cancel_url = f"{base_url}/management/?payment=cancel"
+            callback_url = f"https://8zszxhct-8000.uks1.devtunnels.ms/api/payment/callback/"
+            return_url = f"https://8zszxhct-3000.uks1.devtunnels.ms/management/?payment=success"
+            cancel_url = f"https://8zszxhct-3000.uks1.devtunnels.ms/management/?payment=cancel"
             
             # Générer un ID de transaction
             transaction_id = str(uuid.uuid4())
@@ -245,15 +245,19 @@ class CreatePaymentView(APIView):
                                     "name": getattr(settings, 'LIGDICASH_SERVICE_NAME', 'E-Commerce Store'),
                                     "website_url": getattr(settings, 'LIGDICASH_WEBSITE_URL', base_url)
                                 },
-                                "actions": {
-                                    "cancel_url": cancel_url,
-                                    "return_url": return_url,
-                                    "callback_url": callback_url
-                                },
-                                "custom_data": {
-                                    "payment_id": str(payment.id),
-                                    "transaction_id": str(transaction_id)
-                                }
+                        "actions": {
+                            "cancel_url": cancel_url,
+                            "return_url": return_url,
+                            "callback_url": callback_url
+                        },
+                        "custom_data": [
+                            {
+                                "payment_id": str(payment.id)
+                            },
+                            {
+                                "transaction_id": str(transaction_id)
+                            }
+                        ]
                             }
                         }
                         
@@ -428,7 +432,11 @@ class CreatePaymentView(APIView):
                             "return_url": return_url,
                             "callback_url": callback_url
                         },
-                        "custom_data": {}
+                        "custom_data": [
+                            {
+                                "payment_id": str(payment.id)
+                            }
+                        ]
                     }
                 }
                 
@@ -512,57 +520,76 @@ class PaymentCallbackView(APIView):
     )
     def post(self, request):
         logger.info("===== Callback de paiement reçu =====")
-        logger.info(f"Data: {request.data}")
+        logger.info(f"Data complète: {json.dumps(request.data, indent=2, ensure_ascii=False)}")
         
         try:
             data = request.data
             
-            # Extraire les informations
-            response_code = data.get("response_code")
-            token = data.get("token")
-            transaction_status = data.get("status")
-            custom_data = data.get("custom_data", [])
-            amount = data.get("amount") or data.get("montant")
-            operator_name = data.get("operator_name", "LigdiCash")
-            customer = data.get("customer", "")
+            # Extraire les informations selon la doc LigdiCash
+            response_code = data.get("response_code")  # "00" ou "01"
+            token = data.get("token")  # Identifiant unique de la transaction
+            response_text = data.get("response_text")  # Message de réponse
+            date = data.get("date")  # Date de la transaction
+            description = data.get("description")  # Description
+            transaction_status = data.get("status")  # completed, pending, nocompleted
+            custom_data = data.get("custom_data", [])  # Tableau d'objets
+            montant = data.get("montant")  # Montant (integer)
+            amount = data.get("amount")  # Montant (integer)
+            operator_id = data.get("operator_id")  # ID opérateur
+            operator_name = data.get("operator_name")  # Nom opérateur
+            customer = data.get("customer")  # Numéro de téléphone
+            external_id = data.get("external_id")  # ID externe
+            request_id = data.get("request_id")  # ID de la requête
+            transaction_id_ligdicash = data.get("transaction_id")  # ID transaction LigdiCash
             
-            # Extraire le payment_id depuis custom_data ou utiliser le token
+            logger.info(f"Response code: {response_code}, Status: {transaction_status}, Token: {token}")
+            
+            # Extraire payment_id depuis custom_data (c'est un tableau d'objets)
             payment_id = None
+            transaction_id_custom = None
+            
             if isinstance(custom_data, list):
                 for item in custom_data:
-                    if isinstance(item, dict) and item.get('keyof_customdata') == 'payment_id':
-                        payment_id = item.get('valueof_customdata')
-                        break
-            elif isinstance(custom_data, dict):
-                payment_id = custom_data.get('payment_id')
+                    if isinstance(item, dict):
+                        keyof = item.get('keyof_customdata')
+                        valueof = item.get('valueof_customdata')
+                        
+                        if keyof == 'payment_id':
+                            payment_id = valueof
+                        elif keyof == 'transaction_id':
+                            transaction_id_custom = valueof
             
-            # Si pas de payment_id dans custom_data, chercher par token
-            if not payment_id and token:
-                try:
-                    payment = Payment.objects.get(transaction_token=token)
-                except Payment.DoesNotExist:
-                    logger.error(f"Paiement non trouvé avec le token: {token}")
-                    return Response({
-                        "status": "error",
-                        "message": "Paiement non trouvé"
-                    }, status=status.HTTP_404_NOT_FOUND)
-                except Payment.MultipleObjectsReturned:
-                    payment = Payment.objects.filter(transaction_token=token).first()
-            elif payment_id:
+            logger.info(f"Extracted from custom_data - payment_id: {payment_id}, transaction_id: {transaction_id_custom}")
+            
+            # Chercher le paiement
+            payment = None
+            
+            # 1. Chercher par payment_id (custom_data)
+            if payment_id:
                 try:
                     payment = Payment.objects.get(id=payment_id)
+                    logger.info(f"✅ Paiement trouvé par payment_id: {payment.id}")
                 except Payment.DoesNotExist:
-                    logger.error(f"Paiement non trouvé: {payment_id}")
-                    return Response({
-                        "status": "error",
-                        "message": "Paiement non trouvé"
-                    }, status=status.HTTP_404_NOT_FOUND)
-            else:
-                logger.error("payment_id et token manquants dans le callback")
+                    logger.warning(f"⚠️ Paiement non trouvé avec payment_id: {payment_id}")
+            
+            # 2. Si pas trouvé, chercher par token
+            if not payment and token:
+                try:
+                    payment = Payment.objects.get(transaction_token=token)
+                    logger.info(f"✅ Paiement trouvé par token: {payment.id}")
+                except Payment.DoesNotExist:
+                    logger.warning(f"⚠️ Paiement non trouvé avec token: {token}")
+                except Payment.MultipleObjectsReturned:
+                    payment = Payment.objects.filter(transaction_token=token).first()
+                    logger.warning(f"⚠️ Plusieurs paiements trouvés avec token, utilisation du premier: {payment.id}")
+            
+            # Si aucun paiement trouvé
+            if not payment:
+                logger.error("❌ Paiement non trouvé après toutes les tentatives")
                 return Response({
                     "status": "error",
-                    "message": "payment_id et token manquants"
-                }, status=status.HTTP_400_BAD_REQUEST)
+                    "message": "Paiement non trouvé"
+                }, status=status.HTTP_404_NOT_FOUND)
             
             # Éviter de traiter deux fois le même paiement
             if payment.status == 'completed':
@@ -572,37 +599,47 @@ class PaymentCallbackView(APIView):
                     "message": "Paiement déjà traité"
                 }, status=status.HTTP_200_OK)
             
-            # Mettre à jour le statut
+            # Mettre à jour le statut selon la doc LigdiCash
             old_status = payment.status
             
+            # response_code: "00" = succès, "01" = erreur
+            # status: "completed", "pending", "nocompleted"
             if response_code == "00" and transaction_status == "completed":
                 payment.status = "completed"
-                logger.info(f"Paiement #{payment_id} marqué comme complété")
+                logger.info(f"✅ Paiement #{payment.id} marqué comme complété")
                 
                 # Mettre à jour le statut de la commande
                 if payment.order:
                     payment.order.status = 'processing'
                     payment.order.save()
                     logger.info(f"Commande #{payment.order.id} mise à jour : pending → processing")
-            elif transaction_status in ["failed", "nocompleted"] or response_code == "01":
+                    
+            elif transaction_status == "nocompleted" or response_code == "01":
                 payment.status = "failed"
-                logger.info(f"Paiement #{payment_id} marqué comme échoué")
+                logger.info(f"❌ Paiement #{payment.id} marqué comme échoué")
                 
                 # Mettre à jour le statut de la commande
                 if payment.order:
                     payment.order.status = 'cancelled'
                     payment.order.save()
                     logger.info(f"Commande #{payment.order.id} mise à jour : pending → cancelled")
+                    
+            elif transaction_status == "pending":
+                payment.status = "processing"
+                logger.info(f"⏳ Paiement #{payment.id} en attente")
             
-            # Mettre à jour les autres champs
-            if amount:
-                payment.amount = amount
+            # Mettre à jour les autres champs avec les données du callback
+            final_amount = amount or montant
+            if final_amount:
+                payment.amount = final_amount
             if token:
                 payment.transaction_token = token
+            if transaction_id_ligdicash:
+                payment.transaction_id = transaction_id_ligdicash
             
             payment.save()
             
-            logger.info(f"Paiement #{payment_id} mis à jour: {old_status} → {payment.status}")
+            logger.info(f"Paiement #{payment.id} mis à jour: {old_status} → {payment.status}")
             
             return Response({
                 "status": "success",
@@ -616,7 +653,7 @@ class PaymentCallbackView(APIView):
             return Response({
                 "status": "error",
                 "message": str(e)
-            }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+            }, status=status.HTTP_400_BAD_REQUEST)
 
 
 class VerifyPaymentView(APIView):
@@ -796,10 +833,14 @@ class VerifyPaymentView(APIView):
                         "return_url": return_url,
                         "callback_url": callback_url
                     },
-                    "custom_data": {
-                        "payment_id": str(payment.id),
-                        "transaction_id": str(validation_transaction_id)
-                    }
+                    "custom_data": [
+                        {
+                            "payment_id": str(payment.id)
+                        },
+                        {
+                            "transaction_id": str(validation_transaction_id)
+                        }
+                    ]
                 }
             }
             
@@ -850,10 +891,14 @@ class VerifyPaymentView(APIView):
                             "return_url": return_url,
                             "callback_url": callback_url
                         },
-                        "custom_data": {
-                            "payment_id": str(payment.id),
-                            "transaction_id": str(validation_transaction_id)
-                        }
+                        "custom_data": [
+                            {
+                                "payment_id": str(payment.id)
+                            },
+                            {
+                                "transaction_id": str(validation_transaction_id)
+                            }
+                        ]
                     }
                 }
                 

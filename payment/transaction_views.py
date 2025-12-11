@@ -75,7 +75,6 @@ class CreateTransactionView(APIView):
                 'Content-Type': 'application/json'
             }
 
-            # Données envoyées à Ligdicash
             data = {
                 "commande": {
                     "invoice": {
@@ -89,14 +88,14 @@ class CreateTransactionView(APIView):
                             }
                         ],
                         "total_amount": amount,
-                        "devise": "XOF",  # Devise en XOF (franc CFA)
+                        "devise": "XOF",
                         "description": description,
+                        "customer": "",
                         "customer_firstname": getattr(user, 'first_name', ''),
                         "customer_lastname": getattr(user, 'last_name', ''),
                         "customer_email": user.email,
-                        "customer_phone": phone_number,
                         "external_id": transaction_id,
-                        "otp": ""  # Le champ OTP est géré par Ligdicash
+                        "otp": ""
                     },
                     "store": {
                         "name": getattr(settings, 'LIGDICASH_SERVICE_NAME', 'E-Commerce Store'),
@@ -107,10 +106,14 @@ class CreateTransactionView(APIView):
                         "return_url": return_url,
                         "callback_url": callback_url
                     },
-                    "custom_data": {
-                        "user_id": str(user.id),
-                        "transaction_id": transaction_id
-                    }
+                    "custom_data": [
+                        {
+                            "user_id": str(user.id)
+                        },
+                        {
+                            "transaction_id": transaction_id
+                        }
+                    ]
                 }
             }
 
@@ -416,10 +419,11 @@ class CheckoutCartView(APIView):
                         "return_url": return_url,
                         "callback_url": callback_url
                     },
-                    "custom_data": {
-                        "order_id": '',
-                        "transaction_id": ''
-                    }
+                    "custom_data": [
+                        {
+                            "transaction_id": str(transaction_uuid)
+                        }
+                    ]
                 }
             }
 
@@ -621,49 +625,59 @@ class LigdicashCallbackView(APIView):
 
     def post(self, request):
         logger.info("===== Callback LigdiCash reçu =====")
-        logger.info(f"Headers: {request.headers}")
-        logger.info(f"Body: {request.body}")
-        logger.info(f"Data: {request.data}")
+        logger.info(f"Data complète: {json.dumps(request.data, indent=2, ensure_ascii=False)}")
         
         try:
-            # LigdiCash envoie les données en form-urlencoded et en JSON
             data = request.data
             
-            # Extraire les informations de la transaction
-            response_code = data.get("response_code")
-            token = data.get("token")
-            transaction_status = data.get("status")
-            custom_data = data.get("custom_data", [])
-            amount = data.get("amount") or data.get("montant")
-            operator_name = data.get("operator_name", "Ligdicash")
-            customer = data.get("customer", "")
+            # Extraire les informations selon la doc LigdiCash
+            response_code = data.get("response_code")  # "00" ou "01"
+            token = data.get("token")  # Identifiant unique
+            response_text = data.get("response_text")  # Message de réponse
+            date = data.get("date")  # Date de la transaction
+            description = data.get("description")  # Description
+            transaction_status = data.get("status")  # completed, pending, nocompleted
+            custom_data = data.get("custom_data", [])  # Tableau d'objets
+            montant = data.get("montant")  # Montant (integer)
+            amount = data.get("amount")  # Montant (integer)
+            operator_id = data.get("operator_id")  # ID opérateur
+            operator_name = data.get("operator_name")  # Nom opérateur
+            customer = data.get("customer")  # Numéro de téléphone
+            external_id = data.get("external_id")  # ID externe
+            request_id = data.get("request_id")  # ID de la requête
+            transaction_id_ligdicash = data.get("transaction_id")  # ID transaction LigdiCash
             
-            # Extraire le transaction_id depuis custom_data
+            logger.info(f"Response code: {response_code}, Status: {transaction_status}, Token: {token}")
+            
+            # Extraire transaction_id depuis custom_data (c'est un tableau d'objets)
             transaction_id_str = None
+            user_id_str = None
+            
             if isinstance(custom_data, list):
                 for item in custom_data:
                     if isinstance(item, dict):
-                        if item.get('keyof_customdata') == 'transaction_id':
-                            transaction_id_str = item.get('valueof_customdata')
-                            break
-                        elif item.get('keyof_customdata') == 'order_id':
-                            transaction_id_str = item.get('valueof_customdata')
-                            break
-            elif isinstance(custom_data, dict):
-                transaction_id_str = custom_data.get('transaction_id') or custom_data.get('order_id')
+                        keyof = item.get('keyof_customdata')
+                        valueof = item.get('valueof_customdata')
+                        
+                        if keyof == 'transaction_id':
+                            transaction_id_str = valueof
+                        elif keyof == 'user_id':
+                            user_id_str = valueof
             
             print("\n" + "=" * 80)
             print("📞 CALLBACK LIGDICASH REÇU")
             print("=" * 80)
-            print(f"🆔 Transaction ID: {transaction_id_str}")
+            print(f"🆔 Transaction ID (custom): {transaction_id_str}")
+            print(f"🆔 Transaction ID (LigdiCash): {transaction_id_ligdicash}")
             print(f"📊 Statut: {transaction_status}")
             print(f"🔢 Response Code: {response_code}")
-            print(f"💰 Montant: {amount}")
+            print(f"💰 Montant: {amount or montant}")
             print(f"📱 Opérateur: {operator_name}")
             print(f"📞 Client: {customer}")
+            print(f"🎫 Token: {token}")
             print("=" * 80 + "\n")
             
-            logger.info(f"Callback reçu - Transaction: {transaction_id_str}, Statut: {transaction_status}")
+            logger.info(f"Extracted from custom_data - transaction_id: {transaction_id_str}, user_id: {user_id_str}")
 
             if not transaction_id_str:
                 logger.error("transaction_id manquant dans le callback")
@@ -672,78 +686,99 @@ class LigdicashCallbackView(APIView):
                     "message": "transaction_id manquant"
                 }, status=status.HTTP_400_BAD_REQUEST)
 
-            # Trouver la transaction (le transaction_id_str est un UUID en string)
-            try:
-                transaction = Transaction.objects.get(transaction_id=transaction_id_str)
-                logger.info(f"Transaction trouvée: {transaction.transaction_id}, statut actuel: {transaction.status}")
-                
-                # Éviter de traiter deux fois la même transaction
-                if transaction.status == "completed":
-                    logger.info("Transaction déjà complétée, ignorée")
-                    return Response({
-                        "status": "success",
-                        "message": "Transaction déjà traitée"
-                    }, status=status.HTTP_200_OK)
-                
-                # Mise à jour du statut
-                old_status = transaction.status
-                
-                if response_code == "00" and transaction_status == "completed":
-                    transaction.status = "completed"
-                    print("✅ Transaction marquée comme COMPLÉTÉE")
-                    logger.info("Transaction marquée comme complétée")
-                    
-                    # TODO: Ici vous pouvez créer la commande, envoyer un email, etc.
-                    
-                elif transaction_status in ["failed", "nocompleted"] or response_code == "01":
-                    transaction.status = "failed"
-                    print("❌ Transaction marquée comme ÉCHOUÉE")
-                    logger.info("Transaction marquée comme échouée")
-                else:
-                    transaction.status = "pending"
-                    print("⏳ Transaction reste en ATTENTE")
-                    logger.info("Transaction reste en attente")
-
-                # Mise à jour des autres champs
-                if amount:
-                    transaction.amount = amount
-                if customer:
-                    transaction.phone_number = customer
-                transaction.operator = operator_name
-                transaction.response_code = response_code
-                
-                transaction.save()
-                
-                print("\n" + "🎊" * 40)
-                print("✅ TRANSACTION MISE À JOUR")
-                print("🎊" * 40)
-                print(f"🆔 ID: {transaction.transaction_id}")
-                print(f"📊 Statut: {old_status} → {transaction.status}")
-                print(f"💰 Montant: {transaction.amount} FCFA")
-                print(f"📱 Opérateur: {transaction.operator}")
-                print(f"📞 Téléphone: {transaction.phone_number}")
-                print("=" * 80 + "\n")
-                
-                logger.info(f"Transaction mise à jour: {transaction.transaction_id} - {transaction.status}")
-
-                return Response({
-                    "status": "success",
-                    "transaction_id": str(transaction.transaction_id),
-                    "transaction_status": transaction.status,
-                    "message": "Callback traité avec succès"
-                }, status=status.HTTP_200_OK)
-
-            except Transaction.DoesNotExist:
-                logger.error(f"Transaction non trouvée: {transaction_id}")
+            # Chercher la transaction
+            transaction = None
+            
+            # 1. Chercher par transaction_id (custom_data)
+            if transaction_id_str:
+                try:
+                    transaction = Transaction.objects.get(transaction_id=transaction_id_str)
+                    logger.info(f"✅ Transaction trouvée par transaction_id: {transaction.id}")
+                except Transaction.DoesNotExist:
+                    logger.warning(f"⚠️ Transaction non trouvée avec transaction_id: {transaction_id_str}")
+            
+            # 2. Si pas trouvé, chercher par token
+            if not transaction and token:
+                try:
+                    transaction = Transaction.objects.get(ligdicash_token=token)
+                    logger.info(f"✅ Transaction trouvée par token: {transaction.id}")
+                except Transaction.DoesNotExist:
+                    logger.warning(f"⚠️ Transaction non trouvée avec token: {token}")
+            
+            # Si aucune transaction trouvée
+            if not transaction:
+                logger.error("❌ Transaction non trouvée après toutes les tentatives")
                 return Response({
                     "status": "error",
                     "message": "Transaction non trouvée"
                 }, status=status.HTTP_404_NOT_FOUND)
+            
+            # Éviter de traiter deux fois la même transaction
+            if transaction.status == "completed":
+                logger.info("Transaction déjà complétée, ignorée")
+                return Response({
+                    "status": "success",
+                    "message": "Transaction déjà traitée"
+                }, status=status.HTTP_200_OK)
+            
+            # Mise à jour du statut selon la doc LigdiCash
+            old_status = transaction.status
+            
+            # response_code: "00" = succès, "01" = erreur
+            # status: "completed", "pending", "nocompleted"
+            if response_code == "00" and transaction_status == "completed":
+                transaction.status = "completed"
+                print("✅ Transaction marquée comme COMPLÉTÉE")
+                logger.info("✅ Transaction marquée comme complétée")
+                
+            elif transaction_status == "nocompleted" or response_code == "01":
+                transaction.status = "failed"
+                print("❌ Transaction marquée comme ÉCHOUÉE")
+                logger.info("❌ Transaction marquée comme échouée")
+                
+            elif transaction_status == "pending":
+                transaction.status = "pending"
+                print("⏳ Transaction reste en ATTENTE")
+                logger.info("⏳ Transaction reste en attente")
+
+            # Mise à jour des autres champs avec les données du callback
+            final_amount = amount or montant
+            if final_amount:
+                transaction.amount = final_amount
+            if customer:
+                transaction.phone_number = customer
+            if operator_name:
+                transaction.operator = operator_name
+            if response_code:
+                transaction.response_code = response_code
+            if token:
+                transaction.ligdicash_token = token
+            
+            transaction.save()
+            
+            print("\n" + "🎊" * 40)
+            print("✅ TRANSACTION MISE À JOUR")
+            print("🎊" * 40)
+            print(f"🆔 ID: {transaction.transaction_id}")
+            print(f"📊 Statut: {old_status} → {transaction.status}")
+            print(f"💰 Montant: {transaction.amount} FCFA")
+            print(f"📱 Opérateur: {transaction.operator}")
+            print(f"📞 Téléphone: {transaction.phone_number}")
+            print("=" * 80 + "\n")
+            
+            logger.info(f"Transaction mise à jour: {transaction.transaction_id} - {transaction.status}")
+
+            return Response({
+                "status": "success",
+                "transaction_id": str(transaction.transaction_id),
+                "transaction_status": transaction.status,
+                "message": "Callback traité avec succès"
+            }, status=status.HTTP_200_OK)
 
         except Exception as e:
             logger.error(f"Erreur dans le callback: {str(e)}", exc_info=True)
             return Response({
                 "status": "error",
                 "message": str(e)
-            }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+            }, status=status.HTTP_400_BAD_REQUEST)
 

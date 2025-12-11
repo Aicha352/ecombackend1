@@ -1,23 +1,17 @@
-"""
-Vues d'authentification personnalisées pour Swagger
-"""
 from rest_framework_simplejwt.views import (
     TokenObtainPairView, 
     TokenRefreshView, 
     TokenVerifyView
 )
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
-from drf_spectacular.utils import extend_schema, extend_schema_view
+from drf_spectacular.utils import extend_schema
 from drf_spectacular.types import OpenApiTypes
 
 
 class CustomTokenObtainPairSerializer(TokenObtainPairSerializer):
-    """Serializer personnalisé qui ajoute les informations utilisateur au token"""
-    
     def validate(self, attrs):
         data = super().validate(attrs)
         
-        # Ajouter les informations utilisateur à la réponse
         data['user'] = {
             'id': self.user.id,
             'email': self.user.email,

@@ -3,7 +3,6 @@ from .models import Cart, CartProducts
 from products.serializers import ProductListSerializer
 
 class CartProductsSerializer(serializers.ModelSerializer):
-    """Serializer pour les produits du panier"""
     product = ProductListSerializer(read_only=True)
     product_id = serializers.IntegerField(write_only=True)
     subtotal = serializers.SerializerMethodField()
@@ -17,7 +16,6 @@ class CartProductsSerializer(serializers.ModelSerializer):
         return obj.subtotal
 
 class CartSerializer(serializers.ModelSerializer):
-    """Serializer pour les paniers"""
     user_email = serializers.CharField(source='user.email', read_only=True)
     cart_products = CartProductsSerializer(many=True, read_only=True)
     
@@ -33,7 +31,6 @@ class CartSerializer(serializers.ModelSerializer):
         return cart
 
 class CartCreateSerializer(serializers.ModelSerializer):
-    """Serializer pour créer un panier avec des produits"""
     products = serializers.ListField(
         child=serializers.DictField(
             child=serializers.IntegerField(),

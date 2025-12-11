@@ -1,10 +1,8 @@
 from rest_framework import viewsets, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
-from rest_framework.permissions import IsAuthenticated, AllowAny
-from django.db.models import Q
-from django.shortcuts import render
-from drf_spectacular.utils import extend_schema, extend_schema_view, OpenApiParameter, OpenApiExample
+from rest_framework.permissions import IsAuthenticated
+from drf_spectacular.utils import extend_schema, extend_schema_view, OpenApiParameter
 from drf_spectacular.types import OpenApiTypes
 from .models import Payment
 from .serializers import PaymentSerializer, PaymentCreateSerializer, PaymentUpdateSerializer
@@ -42,21 +40,13 @@ from .serializers import PaymentSerializer, PaymentCreateSerializer, PaymentUpda
     )
 )
 class PaymentViewSet(viewsets.ModelViewSet):
-    """
-    ViewSet pour la gestion des paiements.
-    
-    Permet de créer, lire, modifier et supprimer des paiements.
-    Inclut des fonctionnalités de gestion des statuts de paiement.
-    """
     serializer_class = PaymentSerializer
     permission_classes = [IsAuthenticated]
     
     def get_queryset(self):
-        """Retourne les paiements de l'utilisateur connecté"""
         return Payment.objects.filter(order__user=self.request.user)
     
     def get_serializer_class(self):
-        """Utilise le bon serializer selon l'action"""
         if self.action == 'create':
             return PaymentCreateSerializer
         elif self.action in ['update', 'partial_update']:
@@ -78,7 +68,6 @@ class PaymentViewSet(viewsets.ModelViewSet):
     )
     @action(detail=False, methods=['get'])
     def by_status(self, request):
-        """Filtrer les paiements par statut"""
         status_filter = request.query_params.get('status')
         if status_filter:
             queryset = self.get_queryset().filter(status=status_filter)
@@ -103,7 +92,6 @@ class PaymentViewSet(viewsets.ModelViewSet):
     )
     @action(detail=False, methods=['get'])
     def by_method(self, request):
-        """Filtrer les paiements par méthode de paiement"""
         method_filter = request.query_params.get('method')
         if method_filter:
             queryset = self.get_queryset().filter(payment_method=method_filter)
@@ -120,7 +108,6 @@ class PaymentViewSet(viewsets.ModelViewSet):
     )
     @action(detail=True, methods=['post'])
     def update_status(self, request, pk=None):
-        """Mettre à jour le statut d'un paiement"""
         payment = self.get_object()
         new_status = request.data.get('status')
         transaction_id = request.data.get('transaction_id')
@@ -152,7 +139,6 @@ class PaymentViewSet(viewsets.ModelViewSet):
     )
     @action(detail=False, methods=['get'])
     def stats(self, request):
-        """Statistiques des paiements"""
         queryset = self.get_queryset()
         
         stats = {
@@ -164,8 +150,3 @@ class PaymentViewSet(viewsets.ModelViewSet):
         }
         
         return Response(stats)
-
-
-def payment_test_view(request):
-    """Page de test pour les paiements"""
-    return render(request, 'payment_test.html')

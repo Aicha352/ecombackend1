@@ -72,9 +72,9 @@ class CreateOrderAndPaymentView(APIView):
             
             # URLs de callback
             base_url = request.build_absolute_uri('/')[:-1]
-            callback_url = f"{base_url}/api/payment/callback/"
-            return_url = f"{base_url}/management/?payment=success"
-            cancel_url = f"{base_url}/management/?payment=cancel"
+            callback_url = f"https://mmh12hv5-8000.uks1.devtunnels.ms/api/payment/callback/"
+            return_url = f"https://mmh12hv5-8000.uks1.devtunnels.ms/management/?payment=success"
+            cancel_url = f"https://mmh12hv5-8000.uks1.devtunnels.ms/management/?payment=cancel"
             
             # Générer un ID de transaction
             transaction_id = str(uuid.uuid4())
@@ -135,7 +135,6 @@ class CreateOrderAndPaymentView(APIView):
                 )
             
             if is_without_redirect:
-                # ===== PAIEMENT SANS REDIRECTION =====
                 logger.info("Traitement d'un paiement SANS redirection")
                 
                 if not phone_number:
@@ -144,41 +143,143 @@ class CreateOrderAndPaymentView(APIView):
                         status=status.HTTP_400_BAD_REQUEST
                     )
                 
-                if not otp:
-                    # Étape 1: Demander l'OTP
-                    logger.info("Demande d'OTP pour le paiement sans redirection")
-                    
-                    # Appel à l'API pour obtenir l'OTP
-                    otp_url = f"https://app.ligdicash.com/pay/v02/debitotp/{phone_number}/{int(total_amount)}"
-                    
-                    otp_response = requests.get(otp_url, headers=headers)
-                    
-                    if otp_response.status_code == 200:
-                        otp_data = otp_response.json()
-                        
-                        if not otp_data.get('error'):
-                            return Response({
-                                "success": True,
-                                "message": "Code OTP envoyé. Veuillez vérifier votre téléphone.",
-                                "order_id": order.id,
-                                "payment_id": payment.id,
-                                "transaction_id": transaction_id,
-                                "next_step": "validate_otp"
-                            }, status=status.HTTP_200_OK)
-                        else:
-                            return Response({
-                                "detail": otp_data.get('message', 'Erreur lors de l\'envoi de l\'OTP')
-                            }, status=status.HTTP_400_BAD_REQUEST)
-                    else:
-                        return Response({
-                            "detail": "Erreur lors de la demande d'OTP"
-                        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+                is_orange = 'orange' in payment_method.lower()
+                is_moov = 'moov' in payment_method.lower()
                 
-                else:
-                    # Étape 2: Valider l'OTP et effectuer le paiement
-                    logger.info("Validation de l'OTP et paiement")
+                if is_orange:
+                    if not otp:
+                        logger.info("Orange Money - Demande d'OTP")
+                        
+                        return Response({
+                            "success": True,
+                            "message": "Pour Orange Money, vous devez envoyer le numéro de téléphone ET le code OTP. Veuillez générer votre OTP via *144*4*6*{montant}# puis renvoyer la requête avec le paramètre 'otp'.",
+                            "order_id": order.id,
+                            "payment_id": payment.id,
+                            "transaction_id": transaction_id,
+                            "operator": "Orange Money",
+                            "instructions": [
+                                f"1. Composez *144*4*6*{int(total_amount)}# sur votre téléphone Orange Money",
+                                "2. Entrez votre code secret",
+                                "3. Vous recevrez un code OTP à 6 chiffres",
+                                "4. Renvoyez la requête avec les paramètres phone_number ET otp"
+                            ],
+                            "next_step": "validate_otp"
+                        }, status=status.HTTP_200_OK)
+                    else:
+                        logger.info("Orange Money - Validation avec OTP")
+                        
+                        clean_phone = phone_number.replace('+', '').replace(' ', '').replace('-', '')
+                        
+                        payment_data = {
+                            "commande": {
+                                "invoice": {
+                                    "items": order_items,
+                                    "total_amount": int(total_amount),
+                                    "devise": "XOF",
+                                    "description": f"Commande #{order.id}",
+                                    "customer": clean_phone,
+                                    "customer_firstname": user.first_name or "",
+                                    "customer_lastname": user.last_name or "",
+                                    "customer_email": user.email,
+                                    "external_id": "",
+                                    "otp": otp
+                                },
+                                "store": {
+                                    "name": getattr(settings, 'LIGDICASH_SERVICE_NAME', 'E-Commerce Store'),
+                                    "website_url": getattr(settings, 'LIGDICASH_WEBSITE_URL', base_url)
+                                },
+                                "actions": {
+                                    "cancel_url": cancel_url,
+                                    "return_url": return_url,
+                                    "callback_url": callback_url
+                                },
+                                "custom_data": {
+                                    "payment_id": str(payment.id),
+                                    "order_id": str(order.id),
+                                    "transaction_id": str(transaction_id)
+                                }
+                            }
+                        }
+                        
+                        validate_url = "https://app.ligdicash.com/pay/v01/straight/checkout-invoice/create"
+                        
+                        logger.error(f"🟠 ORANGE - Données envoyées à LigdiCash:")
+                        logger.error(json.dumps(payment_data, indent=2, ensure_ascii=False))
+                        
+                        validate_response = requests.post(
+                            validate_url,
+                            headers=headers,
+                            json=payment_data
+                        )
+                        
+                        logger.error(f"🟠 ORANGE - Réponse LigdiCash: Status={validate_response.status_code}")
+                        logger.error(f"🟠 ORANGE - Contenu: {validate_response.text}")
+                        
+                        if validate_response.status_code == 200:
+                            validate_data = validate_response.json()
+                            
+                            if validate_data.get('response_code') == '00':
+                                token = validate_data.get('token')
+                                
+                                payment.status = 'completed'
+                                payment.transaction_id = validate_data.get('transaction_id', transaction_id)
+                                payment.transaction_token = token
+                                payment.save()
+                                
+                                order.status = 'processing'
+                                order.save()
+                                
+                                transaction_obj = Transaction.objects.create(
+                                    transaction_id=transaction_id,
+                                    user=user,
+                                    amount=total_amount,
+                                    operator="Orange Money",
+                                    phone_number=phone_number,
+                                    status="completed",
+                                    ligdicash_token=token,
+                                    response_code="00",
+                                    description=f"Paiement Orange Money - Commande #{order.id}",
+                                    items_data=cart_items
+                                )
+                                
+                                return Response({
+                                    "success": True,
+                                    "message": "Paiement Orange Money effectué avec succès",
+                                    "order_id": order.id,
+                                    "payment_id": payment.id,
+                                    "transaction_id": transaction_obj.transaction_id,
+                                    "token": token
+                                }, status=status.HTTP_200_OK)
+                            else:
+                                payment.status = 'failed'
+                                payment.save()
+                                
+                                logger.error(f"🟠 ORANGE - Erreur LigdiCash: {validate_data}")
+                                
+                                return Response({
+                                    "success": False,
+                                    "detail": validate_data.get('response_text', 'Erreur lors du paiement Orange Money'),
+                                    "response_code": validate_data.get('response_code'),
+                                    "ligdicash_response": validate_data
+                                }, status=status.HTTP_400_BAD_REQUEST)
+                        else:
+                            payment.status = 'failed'
+                            payment.save()
+                            
+                            logger.error(f"🟠 ORANGE - Erreur HTTP: {validate_response.status_code} - {validate_response.text}")
+                            
+                            return Response({
+                                "success": False,
+                                "detail": "Erreur lors de la validation du paiement Orange Money",
+                                "status_code": validate_response.status_code,
+                                "response": validate_response.text[:500]
+                            }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+                
+                elif is_moov:
+                    logger.info("Moov Money - Paiement avec approbation USSD")
                     
-                    # Préparer les données pour la validation avec OTP
+                    clean_phone = phone_number.replace('+', '').replace(' ', '').replace('-', '')
+                    
                     payment_data = {
                         "commande": {
                             "invoice": {
@@ -186,12 +287,12 @@ class CreateOrderAndPaymentView(APIView):
                                 "total_amount": int(total_amount),
                                 "devise": "XOF",
                                 "description": f"Commande #{order.id}",
-                                "customer": phone_number,
+                                "customer": clean_phone,
                                 "customer_firstname": user.first_name or "",
                                 "customer_lastname": user.last_name or "",
                                 "customer_email": user.email,
                                 "external_id": "",
-                                "otp": otp
+                                "otp": ""
                             },
                             "store": {
                                 "name": getattr(settings, 'LIGDICASH_SERVICE_NAME', 'E-Commerce Store'),
@@ -202,79 +303,82 @@ class CreateOrderAndPaymentView(APIView):
                                 "return_url": return_url,
                                 "callback_url": callback_url
                             },
-                            "custom_data": {}
+                            "custom_data": {
+                                "payment_id": str(payment.id),
+                                "order_id": str(order.id),
+                                "transaction_id": str(transaction_id)
+                            }
                         }
                     }
                     
-                    # Appel à l'API pour valider avec OTP
-                    validate_url = "https://app.ligdicash.com/pay/v02/debitwallet/withotp"
+                    moov_url = "https://app.ligdicash.com/pay/v01/straight/checkout-invoice/create"
                     
-                    validate_response = requests.post(
-                        validate_url,
+                    moov_response = requests.post(
+                        moov_url,
                         headers=headers,
                         json=payment_data
                     )
                     
-                    if validate_response.status_code == 200:
-                        validate_data = validate_response.json()
+                    if moov_response.status_code == 200:
+                        moov_data = moov_response.json()
                         
-                        if validate_data.get('response_code') == '00':
-                            # Paiement réussi
-                            token = validate_data.get('token')
+                        if moov_data.get('response_code') == '00':
+                            token = moov_data.get('token')
                             
-                            # Mettre à jour le paiement
-                            payment.status = 'completed'
-                            payment.transaction_id = validate_data.get('transaction_id', transaction_id)
                             payment.transaction_token = token
                             payment.save()
                             
-                            # Mettre à jour la commande
-                            order.status = 'processing'
-                            order.save()
-                            
-                            # Créer une transaction
                             transaction_obj = Transaction.objects.create(
                                 transaction_id=transaction_id,
                                 user=user,
                                 amount=total_amount,
-                                operator="LigdiCash",
+                                operator="Moov Money",
                                 phone_number=phone_number,
-                                status="completed",
+                                status="pending",
                                 ligdicash_token=token,
                                 response_code="00",
-                                description=f"Paiement sans redirection - Commande #{order.id}",
+                                description=f"Paiement Moov Money - Commande #{order.id}",
                                 items_data=cart_items
                             )
                             
                             return Response({
                                 "success": True,
-                                "message": "Paiement effectué avec succès",
+                                "message": "Paiement Moov Money initié. Veuillez approuver la transaction sur votre téléphone.",
                                 "order_id": order.id,
                                 "payment_id": payment.id,
                                 "transaction_id": transaction_obj.transaction_id,
-                                "token": token
+                                "token": token,
+                                "operator": "Moov Money",
+                                "instructions": [
+                                    "1. Vous allez recevoir un SMS sur votre téléphone Moov Money",
+                                    "2. Composez *555*6# pour approuver le paiement",
+                                    "3. Le paiement sera confirmé automatiquement après votre approbation"
+                                ],
+                                "next_step": "wait_approval"
                             }, status=status.HTTP_200_OK)
                         else:
-                            # Paiement échoué
                             payment.status = 'failed'
                             payment.save()
                             
                             return Response({
-                                "detail": validate_data.get('response_text', 'Erreur lors du paiement')
+                                "detail": moov_data.get('response_text', 'Erreur lors du paiement Moov Money')
                             }, status=status.HTTP_400_BAD_REQUEST)
                     else:
                         payment.status = 'failed'
                         payment.save()
                         
                         return Response({
-                            "detail": "Erreur lors de la validation du paiement"
+                            "detail": "Erreur lors de l'initiation du paiement Moov Money"
                         }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+                else:
+                    return Response({
+                        "detail": "Opérateur non supporté pour le paiement sans redirection"
+                    }, status=status.HTTP_400_BAD_REQUEST)
             
             else:
                 # ===== PAIEMENT AVEC REDIRECTION =====
                 logger.info("Traitement d'un paiement AVEC redirection")
                 
-                # Préparer les données pour LigdiCash
                 payment_data = {
                     "commande": {
                         "invoice": {
@@ -298,11 +402,14 @@ class CreateOrderAndPaymentView(APIView):
                             "return_url": return_url,
                             "callback_url": callback_url
                         },
-                        "custom_data": {}
+                        "custom_data": {
+                            "payment_id": str(payment.id),
+                            "order_id": str(order.id),
+                            "transaction_id": str(transaction_id)
+                        }
                     }
                 }
                 
-                # Appel à l'API LigdiCash
                 create_url = "https://app.ligdicash.com/pay/v01/redirect/checkout-invoice/create"
                 
                 create_response = requests.post(

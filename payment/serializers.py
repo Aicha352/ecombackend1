@@ -3,7 +3,6 @@ from .models import Payment, Transaction
 from orders.serializers import OrderSerializer
 
 class PaymentSerializer(serializers.ModelSerializer):
-    """Serializer pour les paiements"""
     order = OrderSerializer(read_only=True)
     order_id = serializers.IntegerField(write_only=True)
     
@@ -29,7 +28,6 @@ class PaymentSerializer(serializers.ModelSerializer):
         return data
 
 class PaymentCreateSerializer(serializers.ModelSerializer):
-    """Serializer pour créer un paiement"""
     
     class Meta:
         model = Payment
@@ -40,7 +38,6 @@ class PaymentCreateSerializer(serializers.ModelSerializer):
         return Payment.objects.create(**validated_data)
 
 class PaymentUpdateSerializer(serializers.ModelSerializer):
-    """Serializer pour mettre à jour un paiement"""
     
     class Meta:
         model = Payment
@@ -54,7 +51,6 @@ class PaymentUpdateSerializer(serializers.ModelSerializer):
         return instance
 
 class TransactionSerializer(serializers.ModelSerializer):
-    """Serializer pour les transactions"""
     user_email = serializers.EmailField(source='user.email', read_only=True)
     
     class Meta:
@@ -73,7 +69,6 @@ class TransactionSerializer(serializers.ModelSerializer):
         return value
 
 class TransactionCreateSerializer(serializers.ModelSerializer):
-    """Serializer pour créer une transaction"""
     
     class Meta:
         model = Transaction

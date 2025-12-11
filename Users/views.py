@@ -1,28 +1,19 @@
 from rest_framework.views import APIView
 from rest_framework import serializers
-from django.views import View
-from django.views.decorators.csrf import csrf_exempt
-from django.utils.decorators import method_decorator
-from django.db import models
-from django.http import JsonResponse
 from rest_framework.response import Response
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
 from rest_framework_simplejwt.tokens import RefreshToken, TokenError
-from drf_spectacular.utils import extend_schema, extend_schema_view
-from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import extend_schema
 from .models import CustomUser
 
 
 class UserProfileUpdateSerializer(serializers.ModelSerializer):
-    """Serializer pour mettre à jour le profil utilisateur"""
-    
     class Meta:
         model = CustomUser
         fields = ['phone_number', 'first_name', 'last_name']
     
     def validate_phone_number(self, value):
-        """Valider le format du numéro de téléphone"""
         if value and not value.startswith('+'):
             raise serializers.ValidationError("Le numéro de téléphone doit commencer par + (ex: +2260123456789)")
         return value
@@ -148,11 +139,9 @@ class UserLogout(APIView):
     }
 )
 class UserProfileUpdateView(APIView):
-    """Vue pour mettre à jour le profil utilisateur"""
     permission_classes = [IsAuthenticated]
     
     def get(self, request):
-        """Récupérer le profil de l'utilisateur"""
         user = request.user
         return Response({
             'success': True,
@@ -168,7 +157,6 @@ class UserProfileUpdateView(APIView):
         }, status=status.HTTP_200_OK)
     
     def patch(self, request):
-        """Mettre à jour le profil de l'utilisateur"""
         user = request.user
         serializer = UserProfileUpdateSerializer(user, data=request.data, partial=True)
         

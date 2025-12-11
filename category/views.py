@@ -1,9 +1,9 @@
-from rest_framework import viewsets, status
+from rest_framework import viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 from django.db.models import Q
-from drf_spectacular.utils import extend_schema, extend_schema_view, OpenApiParameter, OpenApiExample
+from drf_spectacular.utils import extend_schema, extend_schema_view, OpenApiParameter
 from drf_spectacular.types import OpenApiTypes
 from .models import Category
 from .serializers import CategorySerializer, CategoryListSerializer
@@ -41,21 +41,13 @@ from .serializers import CategorySerializer, CategoryListSerializer
     )
 )
 class CategoryViewSet(viewsets.ModelViewSet):
-    """
-    ViewSet pour la gestion des catégories.
-    
-    Permet de créer, lire, modifier et supprimer des catégories.
-    Inclut des fonctionnalités de recherche et filtrage.
-    """
     serializer_class = CategorySerializer
     permission_classes = [IsAuthenticated]
     
     def get_queryset(self):
-        """Retourne toutes les catégories actives"""
         return Category.objects.filter(is_active=True)
     
     def get_serializer_class(self):
-        """Utilise le bon serializer selon l'action"""
         if self.action == 'list':
             return CategoryListSerializer
         return CategorySerializer
@@ -75,7 +67,6 @@ class CategoryViewSet(viewsets.ModelViewSet):
     )
     @action(detail=False, methods=['get'])
     def search(self, request):
-        """Rechercher des catégories par nom ou description"""
         query = request.query_params.get('q', '')
         if query:
             queryset = self.get_queryset().filter(
@@ -94,7 +85,6 @@ class CategoryViewSet(viewsets.ModelViewSet):
     )
     @action(detail=False, methods=['get'])
     def stats(self, request):
-        """Statistiques des catégories"""
         queryset = self.get_queryset()
         
         stats = {

@@ -1,19 +1,12 @@
-"""
-Vues pour gérer les commandes et leurs paiements
-"""
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 from rest_framework import status
-from django.db.models import Q, Prefetch
-from orders.models import Order, OrderProduct
-from payment.models import Payment
+from django.db.models import Prefetch
+from orders.models import Order
 from drf_spectacular.utils import extend_schema
 
 class OrderListView(APIView):
-    """
-    Liste des commandes avec leurs paiements
-    """
     permission_classes = [IsAuthenticated]
     
     @extend_schema(
@@ -25,16 +18,13 @@ class OrderListView(APIView):
         try:
             user = request.user
             
-            # Récupérer les commandes avec leurs paiements
             orders = Order.objects.filter(user=user).prefetch_related(
                 Prefetch('order_products'),
                 Prefetch('payment', to_attr='payment_info')
             ).order_by('-created_at')
             
-            # Formater les données
             orders_data = []
             for order in orders:
-                # Récupérer les produits de la commande
                 products = []
                 for order_product in order.order_products.all():
                     products.append({

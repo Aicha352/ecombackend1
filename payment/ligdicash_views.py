@@ -1,9 +1,7 @@
-"""
-Vues pour gérer les paiements via LigdiCash
-"""
 import requests
 import json
 import uuid
+import os
 from django.conf import settings
 from django.http import JsonResponse
 from django.views.decorators.csrf import csrf_exempt
@@ -15,8 +13,6 @@ from rest_framework import status
 from .models import Transaction
 from django.shortcuts import render
 
-
-# Configuration LigdiCash (à ajouter dans settings.py ou .env)
 LIGDICASH_API_KEY = os.environ.get('LIGDICASH_API_KEY', '')
 LIGDICASH_API_TOKEN = os.environ.get('LIGDICASH_API_TOKEN', '')
 LIGDICASH_API_URL = 'https://app.ligdicash.com/pay/v01/redirect/checkout-invoice/create'
@@ -26,11 +22,7 @@ LIGDICASH_CONFIRM_URL = 'https://app.ligdicash.com/pay/v01/redirect/checkout-inv
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
 def create_payment_invoice(request):
-    """
-    Crée une facture de paiement LigdiCash et retourne l'URL de redirection
-    """
     try:
-        # Récupérer les données du panier
         cart_items = request.data.get('cart_items', [])
         customer_info = request.data.get('customer_info', {})
         total_amount = request.data.get('total_amount', 0)
@@ -41,22 +33,19 @@ def create_payment_invoice(request):
                 status=status.HTTP_400_BAD_REQUEST
             )
         
-        # Générer un ID de transaction unique
         transaction_id = f"TXN-{uuid.uuid4().hex[:12].upper()}"
         
-        # Préparer les items pour LigdiCash
         invoice_items = []
         for item in cart_items:
             invoice_items.append({
                 "name": item['name'],
                 "description": item.get('description', f"Produit: {item['name']}"),
                 "quantity": item['quantity'],
-                "unit_price": int(float(item['price']) * 655.957),  # Convertir EUR en XOF (approximation)
-                "total_price": int(float(item['price']) * item['quantity'] * 655.957)
+                "unit_price": int(float(item['price'])),
+                "total_price": int(float(item['price']) * item['quantity'])
             })
         
-        # Convertir le montant total en XOF
-        total_amount_xof = int(float(total_amount) * 655.957)
+        total_amount_xof = int(float(total_amount))
         
         # Préparer la requête pour LigdiCash
         ligdicash_payload = {
@@ -78,9 +67,9 @@ def create_payment_invoice(request):
                     "website_url": request.build_absolute_uri('/')
                 },
                 "actions": {
-                    "cancel_url": request.build_absolute_uri('/management/?payment=cancelled'),
-                    "return_url": request.build_absolute_uri('/management/?payment=success'),
-                    "callback_url": request.build_absolute_uri('/api/payment/ligdicash/callback/')
+                    "cancel_url": "https://8zszxhct-3000.uks1.devtunnels.ms/management/?payment=cancelled",
+                    "return_url": "https://8zszxhct-3000.uks1.devtunnels.ms/management/?payment=success",
+                    "callback_url": "https://8zszxhct-8000.uks1.devtunnels.ms/api/payment/ligdicash/callback/"
                 },
                 "custom_data": {
                     "transaction_id": transaction_id,

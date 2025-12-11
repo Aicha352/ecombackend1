@@ -3,8 +3,7 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 from django.db.models import Q
-from drf_spectacular.utils import extend_schema, extend_schema_view, OpenApiParameter, OpenApiExample
-from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import extend_schema, extend_schema_view
 from .models import Product
 from .serializers import ProductSerializer, ProductListSerializer, ProductStockUpdateSerializer, ProductImageSerializer
 
@@ -41,21 +40,13 @@ from .serializers import ProductSerializer, ProductListSerializer, ProductStockU
     )
 )
 class ProductViewSet(viewsets.ModelViewSet):
-    """
-    ViewSet pour la gestion des produits.
-    
-    Permet de créer, lire, modifier et supprimer des produits.
-    Inclut des fonctionnalités de recherche, filtrage et gestion du stock.
-    """
     serializer_class = ProductSerializer
     permission_classes = [IsAuthenticated]
     
     def get_queryset(self):
-        """Retourne tous les produits actifs"""
         return Product.objects.filter(is_active=True)
     
     def get_serializer_class(self):
-        """Utilise le bon serializer selon l'action"""
         if self.action == 'list':
             return ProductListSerializer
         elif self.action == 'upload_image':
@@ -63,7 +54,6 @@ class ProductViewSet(viewsets.ModelViewSet):
         return ProductSerializer
     
     def get_serializer_context(self):
-        """Ajoute le contexte de la requête pour les URLs d'images"""
         context = super().get_serializer_context()
         context['request'] = self.request
         return context
@@ -71,7 +61,6 @@ class ProductViewSet(viewsets.ModelViewSet):
     @extend_schema(exclude=True)
     @action(detail=False, methods=['get'])
     def search(self, request):
-        """Rechercher des produits par nom ou description"""
         query = request.query_params.get('q', '')
         if query:
             queryset = self.get_queryset().filter(
@@ -86,7 +75,6 @@ class ProductViewSet(viewsets.ModelViewSet):
     @extend_schema(exclude=True)
     @action(detail=False, methods=['get'])
     def in_stock(self, request):
-        """Produits en stock"""
         queryset = self.get_queryset().filter(stock_quantity__gt=0)
         serializer = self.get_serializer(queryset, many=True)
         return Response(serializer.data)
@@ -94,7 +82,6 @@ class ProductViewSet(viewsets.ModelViewSet):
     @extend_schema(exclude=True)
     @action(detail=False, methods=['get'])
     def out_of_stock(self, request):
-        """Produits en rupture de stock"""
         queryset = self.get_queryset().filter(stock_quantity=0)
         serializer = self.get_serializer(queryset, many=True)
         return Response(serializer.data)
@@ -102,7 +89,6 @@ class ProductViewSet(viewsets.ModelViewSet):
     @extend_schema(exclude=True)
     @action(detail=True, methods=['post'])
     def update_stock(self, request, pk=None):
-        """Mettre à jour le stock d'un produit"""
         product = self.get_object()
         serializer = ProductStockUpdateSerializer(product, data=request.data)
         
@@ -117,7 +103,6 @@ class ProductViewSet(viewsets.ModelViewSet):
     @extend_schema(exclude=True)
     @action(detail=True, methods=['post'])
     def add_stock(self, request, pk=None):
-        """Ajouter du stock à un produit"""
         product = self.get_object()
         quantity = request.data.get('quantity', 0)
         
@@ -136,7 +121,6 @@ class ProductViewSet(viewsets.ModelViewSet):
     @extend_schema(exclude=True)
     @action(detail=True, methods=['post'])
     def reduce_stock(self, request, pk=None):
-        """Réduire le stock d'un produit"""
         product = self.get_object()
         quantity = request.data.get('quantity', 0)
         
@@ -160,7 +144,6 @@ class ProductViewSet(viewsets.ModelViewSet):
     @extend_schema(exclude=True)
     @action(detail=False, methods=['get'])
     def stats(self, request):
-        """Statistiques des produits"""
         queryset = self.get_queryset()
         
         stats = {
@@ -181,7 +164,6 @@ class ProductViewSet(viewsets.ModelViewSet):
     )
     @action(detail=True, methods=['post'], url_path='upload-image')
     def upload_image(self, request, pk=None):
-        """Upload une image pour un produit"""
         product = self.get_object()
         serializer = ProductImageSerializer(product, data=request.data, partial=True)
         
@@ -200,7 +182,6 @@ class ProductViewSet(viewsets.ModelViewSet):
     )
     @action(detail=True, methods=['delete'], url_path='delete-image')
     def delete_image(self, request, pk=None):
-        """Supprime l'image d'un produit"""
         product = self.get_object()
         
         if product.image:

@@ -2,9 +2,7 @@ from rest_framework import viewsets, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
-from django.db.models import Q
-from drf_spectacular.utils import extend_schema, extend_schema_view, OpenApiParameter, OpenApiExample
-from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import extend_schema, extend_schema_view
 from .models import Order, OrderProduct
 from .serializers import OrderSerializer, OrderCreateSerializer, OrderProductSerializer
 
@@ -41,33 +39,23 @@ from .serializers import OrderSerializer, OrderCreateSerializer, OrderProductSer
     )
 )
 class OrderViewSet(viewsets.ModelViewSet):
-    """
-    ViewSet pour la gestion des commandes.
-    
-    Permet de créer, lire, modifier et supprimer des commandes.
-    Chaque utilisateur ne peut accéder qu'à ses propres commandes.
-    """
     serializer_class = OrderSerializer
     permission_classes = [IsAuthenticated]
     
     def get_queryset(self):
-        """Retourne les commandes de l'utilisateur connecté"""
         return Order.objects.filter(user=self.request.user)
     
     def get_serializer_class(self):
-        """Utilise le bon serializer selon l'action"""
         if self.action == 'create':
             return OrderCreateSerializer
         return OrderSerializer
     
     def perform_create(self, serializer):
-        """Crée une nouvelle commande pour l'utilisateur connecté"""
         serializer.save(user=self.request.user)
     
     @extend_schema(exclude=True)
     @action(detail=True, methods=['post'])
     def add_product(self, request, pk=None):
-        """Ajouter un produit à une commande"""
         order = self.get_object()
         product_id = request.data.get('product_id')
         quantity = request.data.get('quantity', 1)
@@ -105,7 +93,6 @@ class OrderViewSet(viewsets.ModelViewSet):
     @extend_schema(exclude=True)
     @action(detail=True, methods=['post'])
     def update_status(self, request, pk=None):
-        """Mettre à jour le statut d'une commande"""
         order = self.get_object()
         new_status = request.data.get('status')
         
@@ -126,7 +113,6 @@ class OrderViewSet(viewsets.ModelViewSet):
     @extend_schema(exclude=True)
     @action(detail=False, methods=['get'])
     def by_status(self, request):
-        """Filtrer les commandes par statut"""
         status_filter = request.query_params.get('status')
         if status_filter:
             queryset = self.get_queryset().filter(status=status_filter)
@@ -139,7 +125,6 @@ class OrderViewSet(viewsets.ModelViewSet):
     @extend_schema(exclude=True)
     @action(detail=False, methods=['get'])
     def stats(self, request):
-        """Statistiques des commandes de l'utilisateur"""
         queryset = self.get_queryset()
         
         stats = {

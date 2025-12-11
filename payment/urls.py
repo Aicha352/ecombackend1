@@ -1,6 +1,6 @@
 from rest_framework.routers import DefaultRouter
 from django.urls import path
-from .views import PaymentViewSet, payment_test_view
+from .views import PaymentViewSet
 from .transaction_views import (
     CreateTransactionView, 
     CallbackTransactionView, 
@@ -36,9 +36,6 @@ urlpatterns = [
     path('payment/create/', CreatePaymentView.as_view(), name='create_payment'),
     path('payment/create-from-cart/', CreateOrderAndPaymentView.as_view(), name='create_payment_from_cart'),
     path('payment/callback/', PaymentCallbackView.as_view(), name='payment_callback'),
-    path('payment/verify/', VerifyPaymentView.as_view(), name='verify_payment'),  # Valider avec OTP
-    path('payment/status/', CheckPaymentStatusView.as_view(), name='check_payment_status'),  # Vérifier statut
-    
-    # Page de test
-    path('payment/test/', payment_test_view, name='payment_test'),
+    path('payment/verify/', VerifyPaymentView.as_view(), name='verify_payment'),
+    path('payment/status/', CheckPaymentStatusView.as_view(), name='check_payment_status'),
 ] + router.urls

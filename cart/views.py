@@ -2,9 +2,7 @@ from rest_framework import viewsets, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
-from django.db.models import Q
-from drf_spectacular.utils import extend_schema, extend_schema_view, OpenApiParameter, OpenApiExample
-from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import extend_schema, extend_schema_view
 from .models import Cart, CartProducts
 from .serializers import CartSerializer, CartCreateSerializer, CartProductsSerializer
 
@@ -41,27 +39,18 @@ from .serializers import CartSerializer, CartCreateSerializer, CartProductsSeria
     )
 )
 class CartViewSet(viewsets.ModelViewSet):
-    """
-    ViewSet pour la gestion des paniers.
-    
-    Permet de créer, lire, modifier et supprimer des paniers.
-    Inclut des fonctionnalités de gestion des produits dans le panier.
-    """
     serializer_class = CartSerializer
     permission_classes = [IsAuthenticated]
     
     def get_queryset(self):
-        """Retourne les paniers de l'utilisateur connecté"""
         return Cart.objects.filter(user=self.request.user)
     
     def get_serializer_class(self):
-        """Utilise le bon serializer selon l'action"""
         if self.action == 'create':
             return CartCreateSerializer
         return CartSerializer
     
     def perform_create(self, serializer):
-        """Assigne l'utilisateur au panier lors de la création"""
         serializer.save(user=self.request.user)
     
     @extend_schema(
@@ -71,7 +60,6 @@ class CartViewSet(viewsets.ModelViewSet):
     )
     @action(detail=True, methods=['post'])
     def add_product(self, request, pk=None):
-        """Ajouter un produit au panier"""
         cart = self.get_object()
         product_id = request.data.get('product_id')
         quantity = request.data.get('quantity', 1)
@@ -112,7 +100,6 @@ class CartViewSet(viewsets.ModelViewSet):
     )
     @action(detail=True, methods=['delete'])
     def remove_product(self, request, pk=None):
-        """Supprimer un produit du panier"""
         cart = self.get_object()
         product_id = request.data.get('product_id')
         
@@ -144,7 +131,6 @@ class CartViewSet(viewsets.ModelViewSet):
     )
     @action(detail=True, methods=['post'])
     def clear(self, request, pk=None):
-        """Vider le panier"""
         cart = self.get_object()
         cart.cart_products.all().delete()
         cart.calculate_total()
@@ -161,7 +147,6 @@ class CartViewSet(viewsets.ModelViewSet):
     )
     @action(detail=False, methods=['get'])
     def stats(self, request):
-        """Statistiques des paniers de l'utilisateur"""
         queryset = self.get_queryset()
         
         stats = {

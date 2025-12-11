@@ -2,7 +2,6 @@ from rest_framework import serializers
 from .models import Category
 
 class CategorySerializer(serializers.ModelSerializer):
-    """Serializer pour les catégories"""
     
     class Meta:
         model = Category
@@ -16,7 +15,6 @@ class CategorySerializer(serializers.ModelSerializer):
         return value
 
 class CategoryListSerializer(serializers.ModelSerializer):
-    """Serializer simplifié pour la liste des catégories"""
     
     class Meta:
         model = Category

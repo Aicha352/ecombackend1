@@ -90,9 +90,3 @@ def management_register(request):
             return JsonResponse({'success': False, 'error': str(e)})
     
     return JsonResponse({'success': False, 'error': 'Méthode non autorisée'})
-
-# La vue management_dashboard a été supprimée car elle causait une boucle de redirection
-# L'interface unifiée gère maintenant tout côté client
-
-# Les vues management_products et management_orders ont été supprimées
-# L'interface unifiée gère maintenant tout côté client
